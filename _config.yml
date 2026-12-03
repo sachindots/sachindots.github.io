@@ -1,0 +1,67 @@
+title: Sachin Selvaraju
+tagline: Software engineer · AI agents, backend & security
+description: >-
+  Sachin Selvaraju is a software engineer in India building AI agent systems,
+  Python and Rust backends, and ML-based security tools. Creator of ArimaOps.
+url: https://sachinselvaraju.tech
+baseurl: ""
+lang: en_IN
+timezone: Asia/Kolkata
+
+author:
+  name: Sachin Selvaraju
+  url: https://sachinselvaraju.tech
+  email: sachinselvarajuofficial@gmail.com
+
+# One place for every handle. Empty a value to hide that link everywhere.
+social:
+  name: Sachin Selvaraju
+  instagram: sachin.dots
+  youtube: ""          # e.g. "@yourhandle" once the channel exists
+  github: sachindots
+  linkedin: sachinselvaraju
+  links:
+    - https://www.instagram.com/sachin.dots/
+    - https://github.com/sachindots
+    - https://www.linkedin.com/in/sachinselvaraju/
+
+image: /assets/img/og.png
+logo: /assets/img/favicon.svg
+
+# Comments on blog posts. Fill these from https://giscus.app after enabling
+# Discussions on this repo; comments stay hidden while repo_id is empty.
+giscus:
+  repo: sachindots/sachindots.github.io
+  repo_id: ""
+  category: Announcements
+  category_id: ""
+
+permalink: /blog/:title/
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter_opts:
+    disable: true
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-feed
+
+feed:
+  path: feed.xml
+  excerpt_only: false
+
+twitter:
+  card: summary_large_image
+
+defaults:
+  - scope: { path: "" }
+    values: { image: /assets/img/og.png }
+  - scope: { path: "", type: posts }
+    values: { layout: post, jsonld: video-object.html }
+
+exclude:
+  - README.md
+  - .claude
+  - scripts

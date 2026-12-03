@@ -1,0 +1,18 @@
+{% capture thumb %}{% include thumb.html post=page %}{% endcapture %}{% assign thumb = thumb | strip %}
+{% if thumb != "" %}{% if page.youtube_id or page.instagram %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": {{ page.title | jsonify }},
+  "description": {{ page.description | default: page.excerpt | strip_html | strip_newlines | truncate: 300 | jsonify }},
+  "thumbnailUrl": {{ thumb | absolute_url | jsonify }},
+  "uploadDate": "{{ page.date | date_to_xmlschema }}",
+  {% if page.duration %}"duration": "{{ page.duration }}",{% endif %}
+  {% if page.youtube_id %}"embedUrl": "https://www.youtube-nocookie.com/embed/{{ page.youtube_id }}",
+  "contentUrl": "https://www.youtube.com/shorts/{{ page.youtube_id }}",{% else %}"contentUrl": "{{ page.instagram }}",{% endif %}
+  "author": { "@type": "Person", "name": "Sachin Selvaraju", "url": "{{ site.url }}/" }
+}
+</script>
+{% endif %}
+{% endif %}

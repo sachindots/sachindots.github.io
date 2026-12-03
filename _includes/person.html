@@ -1,0 +1,19 @@
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Sachin Selvaraju",
+  "alternateName": "sachin.dots",
+  "url": "{{ site.url }}/",
+  "image": "{{ site.url }}{{ site.image }}",
+  "jobTitle": "Software Engineer",
+  "email": "mailto:{{ site.author.email }}",
+  "address": { "@type": "PostalAddress", "addressCountry": "IN" },
+  "alumniOf": [
+    { "@type": "CollegeOrUniversity", "name": "Christ University" },
+    { "@type": "CollegeOrUniversity", "name": "PSG College of Arts and Science" }
+  ],
+  "knowsAbout": ["AI agents", "Large language models", "Python", "Rust", "Machine learning", "Application security", "Backend engineering"],
+  "sameAs": {{ site.social.links | jsonify }}
+}
+</script>
