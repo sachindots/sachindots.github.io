@@ -62,7 +62,7 @@ body_class: home
     </div>
     <div class="kios-stage" aria-label="DotKIOS promo">
       <div class="coin" aria-hidden="true">
-        <div class="coin-face front"><img src="{{ '/assets/img/dot-badge.webp' | relative_url }}" alt="" width="480" height="480"></div>
+        <div class="coin-face front"><img src="{{ '/assets/img/dot-badge.webp' | relative_url }}" alt="" width="480" height="480" loading="lazy" decoding="async"></div>
         <div class="coin-face back"><span>KIOS</span><small>Knowledge is<br>OpenSource</small></div>
       </div>
       <figure class="phone">
@@ -84,7 +84,7 @@ body_class: home
       {% assign main = p.links | last %}
       <article class="work tilt reveal"><span class="glare" aria-hidden="true"></span>
         <a class="work-media" href="{{ main.url }}" tabindex="-1" aria-hidden="true">
-          <img src="{{ p.image | relative_url }}" alt="" loading="lazy" width="1200" height="750">
+          <img src="{{ p.image | relative_url }}" alt="" loading="lazy" decoding="async" width="1200" height="750">
         </a>
         <div class="work-body depth">
           <h3><a href="{{ main.url }}">{{ p.name }}</a></h3>

@@ -1,7 +1,7 @@
 {% capture thumb %}{% include thumb.html post=include.post %}{% endcapture %}
 <a class="reel tilt reveal" href="{{ include.post.url | relative_url }}" data-tags="{{ include.post.tags | join: ' ' | downcase }}">
   <span class="reel-media">
-    {% if thumb != "" %}<img src="{{ thumb | strip }}" alt="" loading="lazy" width="480" height="360">{% else %}<span class="reel-fallback">{{ include.post.title }}</span>{% endif %}
+    {% if thumb != "" %}<img src="{{ thumb | strip }}" alt="" loading="lazy" decoding="async" width="480" height="360">{% else %}<span class="reel-fallback">{{ include.post.title }}</span>{% endif %}
     <span class="reel-src">{% if include.post.youtube_id %}Short{% elsif include.post.instagram %}Reel{% else %}Note{% endif %}</span>
   </span>
   <span class="reel-body">

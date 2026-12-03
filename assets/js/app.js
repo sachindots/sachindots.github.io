@@ -100,6 +100,7 @@
   // Scroll-driven 3D: the ArimaOps screen lies flat as it arrives; the Dot coin flips as you pass.
   const screen = document.querySelector("[data-tilt-scroll]");
   const coin = document.querySelector(".coin");
+  const parallax = $$(".work-media img");
   const progress = (el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); };
   const onScroll3d = () => {
     if (screen) {
@@ -108,6 +109,12 @@
       screen.style.setProperty("--rx", (32 * (1 - p)).toFixed(2) + "deg");
       screen.style.setProperty("--sc", (0.86 + 0.14 * p).toFixed(3));
     }
+    const rects = parallax.map((img) => img.parentElement.getBoundingClientRect());
+    parallax.forEach((img, i) => {
+      const r = rects[i];
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      img.style.setProperty("--par", (((r.top + r.height / 2) / innerHeight - 0.5) * -36).toFixed(1) + "px");
+    });
     if (coin) {
       // Rest on a face most of the way, then flip quickly, so the coin is rarely seen edge-on.
       const raw = progress(coin) * 3, n = Math.floor(raw), f = Math.min(1, Math.max(0, (raw - n - 0.4) / 0.2));
@@ -164,15 +171,16 @@
   ring.className = "cursor";
   ring.setAttribute("aria-hidden", "true");
   document.body.append(ring);
-  let cx = innerWidth / 2, cy = innerHeight / 2, tx = cx, ty = cy;
-  addEventListener("pointermove", (e) => {
-    tx = e.clientX; ty = e.clientY;
-    ring.classList.toggle("hot", !!e.target.closest("a, button, .tilt"));
-  }, { passive: true });
+  let cx = innerWidth / 2, cy = innerHeight / 2, tx = cx, ty = cy, trailing = false;
   const trail = () => {
     cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
     ring.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
-    requestAnimationFrame(trail);
+    trailing = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.5;
+    if (trailing) requestAnimationFrame(trail);
   };
-  trail();
+  addEventListener("pointermove", (e) => {
+    tx = e.clientX; ty = e.clientY;
+    ring.classList.toggle("hot", !!e.target.closest("a, button, .tilt"));
+    if (!trailing) { trailing = true; requestAnimationFrame(trail); }
+  }, { passive: true });
 })();

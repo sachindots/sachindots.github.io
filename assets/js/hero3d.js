@@ -20,11 +20,37 @@ const POSES = {
 };
 const FALLBACK = { x: 0, y: 0, z: -5, s: 0.9, o: 0.4, b: 0, ring: 0 };
 
+const sections = Object.keys(POSES).map((id) => [id === "top" ? document.querySelector(".hero") : document.getElementById(id), POSES[id]]).filter(([el]) => el);
+let spans = [];
+const measure = () => { spans = sections.map(([el]) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; }); };
+measure();
+addEventListener("resize", measure);
+addEventListener("load", measure);
+new ResizeObserver(measure).observe(document.body);
+
+// The pose of whichever section owns the middle of the screen, blended with the next one.
+function targetPose() {
+  const mid = innerHeight / 2;
+  for (let i = 0; i < sections.length; i++) {
+    const r = { top: spans[i][0] - scrollY, bottom: spans[i][1] - scrollY };
+    if (r.top <= mid && r.bottom > mid) {
+      const next = sections[i + 1];
+      const k = next ? Math.max(0, (mid - (r.bottom - innerHeight * 0.35)) / (innerHeight * 0.35)) : 0;
+      if (!next || k <= 0) return sections[i][1];
+      const a = sections[i][1], b = next[1], t = Math.min(1, k);
+      return Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * t]));
+    }
+  }
+  return FALLBACK;
+}
+
+
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, alpha: true, powerPreference: "low-power" });
 } catch {
-  canvas.remove(); // no WebGL: the CSS glow behind the hero stays
+  canvas.remove();
+  cssWorld();
 }
 
 if (renderer) {
@@ -90,36 +116,31 @@ if (renderer) {
   const dust = new THREE.Points(dustGeo, dustMat);
   scene.add(dust);
 
-  const sections = Object.keys(POSES).map((id) => [id === "top" ? document.querySelector(".hero") : document.getElementById(id), POSES[id]]).filter(([el]) => el);
   const cur = { ...POSES.top };
-  let narrow = false;
-
-  // The pose of whichever section owns the middle of the screen, blended with the next one.
-  function targetPose() {
-    const mid = innerHeight / 2;
-    for (let i = 0; i < sections.length; i++) {
-      const r = sections[i][0].getBoundingClientRect();
-      if (r.top <= mid && r.bottom > mid) {
-        const next = sections[i + 1];
-        const k = next ? Math.max(0, (mid - (r.bottom - innerHeight * 0.35)) / (innerHeight * 0.35)) : 0;
-        if (!next || k <= 0) return sections[i][1];
-        const a = sections[i][1], b = next[1], t = Math.min(1, k);
-        return Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * t]));
-      }
-    }
-    return FALLBACK;
-  }
-
+  let narrow = false, lastOpacity = "";
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", (e) => {
     pointer.tx = (e.clientX / innerWidth) * 2 - 1;
     pointer.ty = (e.clientY / innerHeight) * 2 - 1;
   }, { passive: true });
 
+  // Quality governor: start sharp, and if frames run slow, lower the render resolution,
+  // then render every other frame. Strong GPUs never notice; weak ones stay smooth.
+  let quality = 1, skipOdd = false, slowAvg = 1 / 60, sinceCheck = 0, frameNo = 0;
+  const pixelRatio = () => Math.min(devicePixelRatio, narrow ? 1 : 1.5) * quality;
+  function govern(dt) {
+    slowAvg += (dt - slowAvg) * 0.1;
+    sinceCheck += dt;
+    if (sinceCheck < 1) return;
+    sinceCheck = 0;
+    if (slowAvg > 1 / 40 && quality > 0.5) { quality = Math.max(0.5, quality * 0.75); renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight, false); }
+    else if (slowAvg > 1 / 40) skipOdd = true;
+  }
+
   function resize() {
     const w = innerWidth, h = innerHeight;
     narrow = w < 900;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, narrow ? 1.5 : 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -138,7 +159,8 @@ if (renderer) {
     // Narrow screens: keep the team centred and up top, behind the text, and quieter.
     team.position.set(narrow ? 0 : cur.x, narrow ? cur.y + 2.2 : cur.y, narrow ? cur.z - 3 : cur.z);
     team.scale.setScalar(cur.s * (narrow ? 0.8 : 1));
-    canvas.style.opacity = (cur.o * (narrow ? 0.45 : 1)).toFixed(3);
+    const op = (cur.o * (narrow ? 0.45 : 1)).toFixed(2);
+    if (op !== lastOpacity) canvas.style.opacity = lastOpacity = op;
 
     tmp.copy(AMBER).lerp(BLUE, cur.b);
     coreMat.color.copy(tmp); shellMat.color.copy(tmp); linkMat.color.copy(tmp); glow.color.copy(tmp);
@@ -188,6 +210,41 @@ if (renderer) {
     addEventListener("scroll", () => { if (!still) { still = true; requestAnimationFrame(() => { still = false; frame(true); }); } }, { passive: true });
   } else {
     frame(true);
-    renderer.setAnimationLoop(() => { if (!document.hidden) frame(false); else clock.getDelta(); });
+    let prev = performance.now();
+    renderer.setAnimationLoop((now) => {
+      const dt = (now - prev) / 1000; prev = now;
+      if (document.hidden) { clock.getDelta(); return; }
+      govern(dt);
+      if (skipOdd && frameNo++ % 2) return;
+      frame(false);
+    });
   }
+}
+
+// Browsers without WebGL get the same idea in CSS 3D: a core of crossed rings, workers on
+// tilted orbits, and the same per-section poses. Only transforms animate, so it stays cheap.
+function cssWorld() {
+  const world = document.createElement("div");
+  world.className = "css-world";
+  world.setAttribute("aria-hidden", "true");
+  const orbits = Array.from({ length: 6 }, (_, i) =>
+    `<div class="cw-orbit" style="--r:${210 + (i % 3) * 52}px;--tilt:${-60 + i * 22}deg;--spin:${-i * 37}deg;--dur:${16 + (i % 3) * 7}s"><div class="cw-spin"><i></i></div></div>`).join("");
+  const rings = Array.from({ length: 5 }, (_, i) => `<b style="--a:${i * 36}deg"></b>`).join("");
+  world.innerHTML = `<div class="cw-team"><div class="cw-core">${rings}<span></span></div><div class="cw-ring"></div>${orbits}</div>`;
+  document.body.prepend(world);
+  const cur = { ...POSES.top };
+  const step = () => {
+    const goal = targetPose(), narrow = innerWidth < 900;
+    for (const k in cur) cur[k] += (goal[k] - cur[k]) * (reduce ? 1 : 0.06);
+    // One scene unit is about 9% of the viewport width in the WebGL camera; match that here.
+    world.style.setProperty("--x", narrow ? "0px" : (cur.x * innerWidth * 0.075).toFixed(1) + "px");
+    world.style.setProperty("--y", ((narrow ? -2.2 - cur.y : -cur.y) * innerHeight * 0.08).toFixed(1) + "px");
+    world.style.setProperty("--s", (cur.s * (narrow ? 0.7 : 1) * (1 + cur.z * 0.06)).toFixed(3));
+    world.style.setProperty("--o", (cur.o * (narrow ? 0.45 : 1)).toFixed(3));
+    world.style.setProperty("--b", cur.b.toFixed(3));
+    world.style.setProperty("--ring", cur.ring.toFixed(3));
+    if (!reduce) requestAnimationFrame(step);
+  };
+  step();
+  if (reduce) addEventListener("scroll", () => requestAnimationFrame(step), { passive: true });
 }
