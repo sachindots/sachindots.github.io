@@ -1,0 +1,84 @@
+# Order here is order on the page. The first entry is the featured project.
+- id: arimaops
+  name: ArimaOps
+  tamil: அரிமா
+  line: Run a team of AI agents on your own machine, and approve their work from your phone.
+  about: >-
+    A lead agent plans the work and hands out tasks. Each worker builds in its own
+    container and opens a pull request. A reviewer and a second model from another
+    maker check each other, and gates decide when a task is really done.
+    HQ never merges or sends anything for you.
+  stack: [Rust, axum, SQLite, React, Docker, Android]
+  year: 2026
+  image: /assets/img/arima.webp
+  video: https://arimaops.tech/assets/video/loop.mp4
+  facts:
+    - { n: "3 MiB", l: "server memory at idle" }
+    - { n: "37.8k", l: "requests a second" }
+    - { n: "6", l: "agent CLIs supported" }
+    - { n: "202", l: "tests in RoleFit, built by a 6-agent team" }
+  links:
+    - { label: arimaops.tech, url: "https://arimaops.tech/" }
+    - { label: 90-second tour, url: "https://arimaops.tech/assets/video/tour.mp4" }
+    - { label: Source, url: "https://github.com/sachindots/arimaops" }
+
+- id: malbro
+  name: MalBro
+  line: Catches 98% of malware at a 1% false-positive rate, fully offline.
+  about: >-
+    Fuses a static LightGBM model with a behavioural model that watches the file
+    run inside a CPU emulator. Windows PE and Linux ELF.
+  stack: [Python, LightGBM, Qiling, PySide6]
+  year: 2026
+  image: /assets/img/malbro.webp
+  links:
+    - { label: Source, url: "https://github.com/sachindots/MalwareDetectorAI" }
+
+- id: idlinux
+  name: ID Linux
+  line: A download manager for Linux that splits one file across Wi-Fi and USB tethering.
+  about: >-
+    Captures downloads from Chrome, Brave and Firefox, picks video quality, and
+    resumes broken transfers. Packaged as a .deb.
+  stack: [TypeScript, Electron, Node.js, FFmpeg]
+  year: 2026
+  image: /assets/img/idlinux.webp
+  links:
+    - { label: Source, url: "https://github.com/sachindots/IDLinux" }
+
+- id: rolefit
+  name: RoleFit
+  line: A private resume builder that scores your resume against a job description.
+  about: >-
+    Runs entirely in the browser. ATS checks, keyword matching and optional
+    AI rewrites that refuse to invent numbers. Built by an ArimaOps agent team.
+  stack: [TypeScript, React, Vite, Vitest]
+  year: 2026
+  image: /assets/img/rolefit.webp
+  links:
+    - { label: Live app, url: "https://sachinselvaraju.tech/rolefit/" }
+    - { label: Source, url: "https://github.com/sachindots/rolefit" }
+
+- id: waf
+  name: Neural WAF
+  line: A web firewall that reads HTTP requests character by character to block attacks.
+  about: >-
+    A TextCNN flags SQL injection, XSS, path traversal and command injection
+    without signatures, behind a Flask gateway with a live dashboard.
+  stack: [Python, TensorFlow, Flask]
+  year: 2026
+  image: /assets/img/waf.svg
+  links:
+    - { label: Source, url: "https://github.com/sachindots/DeepLearningFirewall" }
+
+- id: huntai
+  name: HuntAI
+  line: An AI recon assistant for authorised red-team work. A human approves every step.
+  about: >-
+    The model proposes the next scan, the operator approves it, and findings map
+    to MITRE ATT&CK and CVEs. Scope guard and audit log built in.
+  stack: [Python, FastAPI, Ollama, Docker]
+  year: 2026
+  image: /assets/img/huntai.svg
+  links:
+    - { label: Source, url: "https://github.com/sachindots/HuntAI" }

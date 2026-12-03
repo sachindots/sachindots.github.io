@@ -1,314 +1,128 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sachin Selvaraju · Software Engineer</title>
-<meta name="description" content="Sachin Selvaraju — software engineer in Chennai who builds systems end to end: Python services and data pipelines, the AI models on top, and the security around them. Building ArimaOps.">
-<meta property="og:title" content="Sachin Selvaraju · Software Engineer">
-<meta property="og:description" content="Backend, AI and security: systems built end to end. Building ArimaOps — AI agent teams you run from your phone.">
-<meta property="og:url" content="https://sachindots.github.io/">
-<meta name="theme-color" content="#030712">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
-<style>
-:root{
-  --bg:#030712; --bg2:#050914; --panel:rgba(8,13,24,.72); --panel-solid:#0a101d;
-  --line:rgba(0,240,255,.16); --line-soft:rgba(255,255,255,.08);
-  --ink:#e6eef8; --muted:#8b9bb4; --cyan:#00f0ff; --indigo:#6366f1; --green:#3fb950;
-  --display:"Space Grotesk","Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
-  --wrap:1080px; color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:radial-gradient(60% 50% at 12% 0%,rgba(0,240,255,.10),transparent 60%),radial-gradient(55% 45% at 92% 8%,rgba(99,102,241,.13),transparent 60%),radial-gradient(50% 40% at 50% 112%,rgba(0,240,255,.06),transparent 60%)}
-body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(circle at 50% 12%,#000,transparent 72%)}
-html[data-anim] body::before{animation:floatbg 24s ease-in-out infinite alternate}
-@keyframes floatbg{from{transform:translate3d(-2%,-1%,0)}to{transform:translate3d(2%,2%,0)}}
-a{color:var(--cyan);text-decoration:none}
-a:hover{text-decoration:underline;text-underline-offset:3px}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
-.wrap{max-width:var(--wrap);margin:0 auto;padding:0 20px}
-h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-.015em}
-code{font-family:var(--mono)}
-#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:linear-gradient(90deg,var(--indigo),var(--cyan));box-shadow:0 0 12px rgba(0,240,255,.6);transition:width .08s linear}
-#glow{position:fixed;width:440px;height:440px;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(circle,rgba(0,240,255,.06),transparent 65%);transform:translate(-50%,-50%);left:-999px;top:-999px}
-@media (hover:none){#glow{display:none}}
-
-/* Nav */
-nav.bar{position:sticky;top:0;z-index:40;background:rgba(3,7,18,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft);transition:background .3s}
-nav.bar.scrolled{background:rgba(3,7,18,.85)}
-nav.bar .wrap{display:flex;align-items:center;gap:20px;height:60px}
-.brand{font-family:var(--mono);font-size:14px;color:var(--ink);margin-right:auto;display:flex;align-items:center;gap:9px}
-.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-html[data-anim] .brand .dot{animation:blink 2.4s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
-.links{display:flex;gap:22px;font-size:14px}
-.links a{color:var(--muted);position:relative}
-.links a::after{content:"";position:absolute;left:0;right:100%;bottom:-5px;height:1.5px;background:linear-gradient(90deg,var(--indigo),var(--cyan));transition:right .28s ease}
-.links a:hover{color:var(--ink);text-decoration:none}
-.links a:hover::after{right:0}
-@media (max-width:680px){.links{display:none}}
-
-/* Hero */
-header.hero{position:relative;overflow:clip;padding:96px 0 64px;min-height:min(90vh,820px);display:flex;align-items:center}
-#orbit{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-header.hero .wrap{position:relative;z-index:1}
-.chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--cyan);background:rgba(0,240,255,.08);border:1px solid var(--line);padding:5px 13px;border-radius:999px;margin-bottom:22px}
-.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-html[data-anim] .chip::before{animation:blink 2.4s ease-in-out infinite}
-h1{font-size:clamp(44px,8vw,78px);font-weight:700;margin:0 0 14px}
-h1 .grad{background:linear-gradient(100deg,var(--cyan),var(--indigo));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.role{font-size:19px;color:var(--muted);margin:0 0 14px;font-family:var(--display);font-weight:500}
-.now{font-size:15px;color:var(--muted);margin:0 0 22px}
-.now a{color:var(--cyan);font-weight:500}
-.lede{font-size:18px;max-width:640px;color:var(--muted);margin:0 0 30px}
-.lede b{color:var(--ink);font-weight:500}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;border:1px solid var(--line-soft);color:var(--ink);font-weight:600;font-size:15px;background:rgba(255,255,255,.03);position:relative;overflow:hidden;transition:transform .2s,border-color .3s,background .3s}
-.btn:hover{text-decoration:none;transform:translateY(-2px);border-color:rgba(255,255,255,.26)}
-.btn.primary{background:linear-gradient(120deg,rgba(0,240,255,.16),rgba(99,102,241,.16));border-color:rgba(0,240,255,.55);color:var(--cyan)}
-.btn.primary::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg)}
-html[data-anim] .btn.primary:hover::after{animation:sheen .8s ease}
-@keyframes sheen{to{left:160%}}
-html[data-anim] header.hero .chip,html[data-anim] header.hero h1,html[data-anim] header.hero .role,html[data-anim] header.hero .now,html[data-anim] header.hero .lede,html[data-anim] header.hero .cta{animation:rise .8s both}
-html[data-anim] header.hero h1{animation-delay:.05s}html[data-anim] header.hero .role{animation-delay:.12s}html[data-anim] header.hero .now{animation-delay:.19s}html[data-anim] header.hero .lede{animation-delay:.26s}html[data-anim] header.hero .cta{animation-delay:.34s}
-@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-
-/* Metrics */
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:40px 0 0}
-@media (max-width:720px){.metrics{grid-template-columns:repeat(2,1fr)}}
-.metric{position:relative;padding:20px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.metric .corner-br{bottom:-1px;right:-1px}
-.metric b{display:block;font-family:var(--display);font-size:clamp(26px,4vw,34px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(120deg,var(--cyan),var(--indigo));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.metric span{font-size:13px;color:var(--muted)}
-
-/* Sections */
-section{padding:72px 0;border-top:1px solid var(--line-soft);position:relative}
-.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);display:block;margin-bottom:10px}
-h2{font-size:clamp(26px,4vw,38px);font-weight:600;margin:0 0 30px}
-h3{font-size:18px;font-weight:600}
-.muted{color:var(--muted)}
-
-/* Glass cards */
-.glass{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
-.glass::before{content:"";position:absolute;width:12px;height:12px;border-color:var(--cyan);border-style:solid;opacity:.7;pointer-events:none}
-.glass::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:16px}
-.glass .corner-br{position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border:solid var(--cyan);border-width:0 2px 2px 0;opacity:.7;border-bottom-right-radius:16px}
-.glass:hover{border-color:rgba(0,240,255,.4);box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px 180px at var(--mx,50%) var(--my,0%),rgba(0,240,255,.12),transparent 70%)}
-.glow:hover::after{opacity:1}
-
-.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:720px){.pillars{grid-template-columns:1fr}}
-.pillars p{margin:10px 0 0;font-size:14.5px;color:var(--muted)}
-
-/* Timeline */
-.item{display:grid;grid-template-columns:160px 1fr;gap:6px 28px;padding:18px 0;border-bottom:1px solid var(--line-soft)}
-.item:last-child{border-bottom:0}
-.item .when{font-family:var(--mono);font-size:13px;color:var(--cyan);padding-top:3px}
-.item .meta{font-size:14px;color:var(--muted);margin-top:2px}
-.item ul{padding-left:18px;margin:8px 0 0;color:var(--muted)}
-.item li{margin:4px 0}
-@media (max-width:680px){.item{grid-template-columns:1fr}}
-
-/* Projects */
-.projects{display:flex;flex-direction:column;gap:16px}
-.project{transform-style:preserve-3d}
-.project header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.project h3 a{color:var(--ink)}
-.project.featured h3 a{color:var(--cyan)}
-.project.featured{border-color:rgba(0,240,255,.4)}
-.project.featured::after{content:"";position:absolute;left:-1px;top:0;bottom:0;width:3px;border-radius:16px 0 0 16px;background:linear-gradient(var(--cyan),var(--indigo))}
-.badge{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--cyan);background:rgba(0,240,255,.1);border:1px solid var(--line);border-radius:999px;padding:2px 9px;vertical-align:2px}
-.project p{margin:12px 0 0;color:var(--muted);font-size:15px}
-.result{font-family:var(--mono);font-size:13px;background:rgba(0,240,255,.07);color:var(--cyan);border:1px solid var(--line);padding:9px 13px;border-radius:9px;margin-top:14px}
-.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
-.tags span{font-family:var(--mono);font-size:11.5px;color:var(--muted);border:1px solid var(--line-soft);border-radius:6px;padding:3px 9px}
-.project .plinks{margin-top:14px;font-size:14px;color:var(--muted)}
-.project .plinks a{color:var(--cyan)}
-
-/* Skills */
-.skills{display:grid;grid-template-columns:170px 1fr;gap:12px 28px;font-size:15px}
-.skills dt{font-family:var(--mono);font-size:13px;color:var(--cyan)}
-.skills dd{margin:0;color:var(--muted)}
-@media (max-width:680px){.skills{grid-template-columns:1fr}.skills dd{margin-bottom:10px}}
-
-/* Writing */
-.posts a{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-soft);color:var(--ink)}
-.posts a:last-child{border-bottom:0}
-.posts a:hover{text-decoration:none;color:var(--cyan)}
-.posts a span{color:var(--muted);font-size:13px;font-family:var(--mono);white-space:nowrap}
-
-footer{padding:40px 0 64px;border-top:1px solid var(--line-soft);font-size:14px;color:var(--muted)}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
-footer nav{display:flex;gap:18px;flex-wrap:wrap}
-footer a{color:var(--muted)}
-
-/* Reveal */
-html[data-anim] .reveal{opacity:0;transform:translateY(18px)}
-html[data-anim] .reveal.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
-html[data-anim] .reveal.d1{transition-delay:.07s}html[data-anim] .reveal.d2{transition-delay:.14s}
-@media (prefers-reduced-motion:reduce){
-  html[data-anim] .reveal{opacity:1!important;transform:none!important}
-  html[data-anim] body::before,html[data-anim] .chip::before,html[data-anim] .brand .dot{animation:none!important}
-  html[data-anim] header.hero *{animation:none!important;opacity:1!important;transform:none!important}
-}
-</style>
-</head>
-<body>
-
-<nav class="bar" aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="#top"><span class="dot"></span> sachindots</a>
-    <div class="links">
-      <a href="#what">What I do</a><a href="#work">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#writing">Writing</a><a href="#contact">Contact</a>
-    </div>
-    <a class="btn" href="https://github.com/sachindots" style="padding:7px 14px;font-size:14px">GitHub</a>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <canvas id="orbit" aria-hidden="true"></canvas>
-  <div class="wrap">
-    <span class="chip">Open to software, AI &amp; backend roles · Chennai / Bangalore / Remote</span>
-    <h1>Sachin <span class="grad">Selvaraju</span></h1>
-    <p class="role">Software Engineer · Backend, AI &amp; Security</p>
-    <p class="now">Currently building <a href="https://sachindots.github.io/arimaops/">ArimaOps</a> — AI agent teams you run from your phone.</p>
-    <p class="lede">I design and build systems end to end: the <b>Python services and data pipelines</b> underneath, the <b>AI models</b> on top, and the <b>security</b> that keeps them honest. I've evaluated LLMs at Amazon, migrated production microservices, and trained 200+ students on cloud infrastructure. I care most about how the pieces fit together.</p>
+---
+layout: default
+hero3d: true
+jsonld: person.html
+body_class: home
+---
+{% assign featured = site.data.projects | first %}
+<header class="hero">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="wrap hero-inner">
+    <p class="kicker">Software engineer · Bengaluru, India</p>
+    <h1>I build software that runs <em>teams of AI agents</em>, catches malware, and ships.</h1>
+    <p class="lede">I'm Sachin Selvaraju. I work across Python and Rust backends, AI systems and security. Right now I'm building <a href="#arimaops">ArimaOps</a>, and I post what I learn on <a href="https://www.instagram.com/{{ site.social.instagram }}/">Instagram</a>.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/sachindots/arimaops">See ArimaOps ↗</a>
-      <a class="btn" href="resume.pdf" download>Download resume</a>
-      <a class="btn" href="https://www.linkedin.com/in/sachinselvaraju/">LinkedIn</a>
-    </div>
-    <div class="metrics" aria-label="Highlights">
-      <div class="glass metric"><b>0.997</b><span>ROC AUC · MalBro fused model</span></div>
-      <div class="glass metric"><b>200+</b><span>students trained on GCP as GDSC lead</span></div>
-      <div class="glass metric"><b>200+</b><span>LLM responses evaluated daily at Amazon</span></div>
-      <div class="glass metric"><b>10+</b><span>Java services migrated to Python</span></div>
+      <a class="btn primary" href="#arimaops">See ArimaOps</a>
+      <a class="btn" href="{{ '/resume.pdf' | relative_url }}" download="Sachin_Selvaraju_Resume.pdf">Download resume</a>
+      <a class="btn ghost" href="{{ '/blog/' | relative_url }}">Read the blog</a>
     </div>
   </div>
+  <p class="scroll-hint" aria-hidden="true">scroll</p>
 </header>
 
-<main>
-<section id="what">
+<section id="arimaops" class="feature">
   <div class="wrap">
-    <span class="eyebrow">What I do</span>
-    <div class="pillars">
-      <div class="glass glow reveal"><span class="corner-br"></span><h3>Backend &amp; systems</h3><p>REST APIs, ETL pipelines, and Java-to-Python migrations of production microservices. Django, Flask, FastAPI.</p></div>
-      <div class="glass glow reveal d1"><span class="corner-br"></span><h3>AI &amp; ML</h3><p>LLM evaluation at Amazon, agentic tools with LangGraph and CrewAI, and detection models I train and measure myself.</p></div>
-      <div class="glass glow reveal d2"><span class="corner-br"></span><h3>Security</h3><p>VAPT background and OWASP chapter lead. I build scope guards, audit logs and sandboxes into systems from day one.</p></div>
+    <div class="feature-head reveal">
+      <p class="kicker">Featured project · {{ featured.year }}</p>
+      <h2>{{ featured.name }} <span class="tamil" lang="ta">{{ featured.tamil }}</span></h2>
+      <p class="feature-line">{{ featured.line }}</p>
+    </div>
+    <div class="feature-stage">
+      <figure class="screen" data-tilt-scroll>
+        <video src="{{ featured.video }}" poster="{{ featured.image | relative_url }}" autoplay muted loop playsinline preload="none" aria-label="ArimaOps HQ: agents around a live core, with chat, board and approvals (sample data)"></video>
+      </figure>
+    </div>
+    <div class="feature-body">
+      <p class="reveal">{{ featured.about }}</p>
+      <dl class="facts">
+        {% for f in featured.facts %}<div class="reveal"><dt data-count>{{ f.n }}</dt><dd>{{ f.l }}</dd></div>{% endfor %}
+      </dl>
+      <p class="links-row reveal">{% for l in featured.links %}<a href="{{ l.url }}">{{ l.label }} <span aria-hidden="true">↗</span></a>{% endfor %}</p>
     </div>
   </div>
 </section>
 
 <section id="work">
   <div class="wrap">
-    <span class="eyebrow">Experience</span><h2>Where I've worked</h2>
-    <div class="item reveal"><div class="when">Oct 2025 – Sep 2026</div><div><h3>ML Data Associate · Amazon (AGI-DS)</h3><div class="meta">Chennai</div><ul><li>Evaluated 200+ AI-generated responses a day against model-evaluation guidelines, feeding the loops that improve LLM/NLU accuracy for Alexa.</li><li>Labeled hard edge cases from live traffic to cut information-retrieval errors.</li><li>Flagged recurring failure patterns that informed iterative fixes to NLP retrieval quality.</li></ul></div></div>
-    <div class="item reveal"><div class="when">May – Sep 2025</div><div><h3>Python Developer · Utsaha Technologies</h3><div class="meta">Remote</div><ul><li>Migrated 10+ legacy Java microservices to Python with AI-assisted refactoring.</li><li>Built REST APIs and ETL pipelines for AI model integration under high-concurrency production load.</li></ul></div></div>
-    <div class="item reveal"><div class="when">Aug 2024 – Apr 2025</div><div><h3>Freelance Developer · Atmega Software Technologies</h3><div class="meta">Remote</div><ul><li>Built and deployed full-stack Django and Flask applications; tuned backend logic and SQL for performance.</li><li>Automated business workflows with Python, connecting WordPress to backend services.</li></ul></div></div>
-  </div>
-</section>
-
-<section id="projects">
-  <div class="wrap">
-    <span class="eyebrow">Projects</span><h2>What I've built</h2>
-    <div class="projects">
-      <article class="glass glow project featured reveal"><span class="corner-br"></span>
-        <header><h3><a href="https://github.com/sachindots/arimaops">ArimaOps: AI agent team orchestrator</a> <span class="badge">Live</span></h3><span class="meta" style="font-family:var(--mono);font-size:13px;color:var(--muted)">TypeScript · 2026</span></header>
-        <p>A self-hosted orchestrator that runs a team of AI agents per project: a lead that plans and assigns, workers that build in their own containers, a reviewer and a second model that check each other, and gates that decide when a task is really done. Templates for dev, security, research and marketing work, a real-time HUD, and a phone app so you can steer and approve from any screen.</p>
-        <div class="result">Open source · 8 team templates · a security team found real bugs in OWASP Juice Shop, a dev team shipped a data pipeline across 6 reviewed PRs</div>
-        <div class="tags"><span>TypeScript</span><span>Node.js</span><span>React</span><span>SQLite</span><span>Neo4j</span><span>Docker</span></div>
-        <p class="plinks"><a href="https://sachindots.github.io/arimaops/">Website ↗</a> · <a href="https://sachindots.github.io/arimaops/pipewell.html">Case study ↗</a> · <a href="https://github.com/sachindots/arimaops">GitHub ↗</a></p>
+    <div class="section-head reveal">
+      <p class="kicker">Selected work</p>
+      <h2>Other things I've built</h2>
+    </div>
+    <div class="work-grid">
+      {% for p in site.data.projects offset:1 %}
+      {% assign main = p.links | last %}
+      <article class="work tilt reveal">
+        <a class="work-media" href="{{ main.url }}" tabindex="-1" aria-hidden="true">
+          <img src="{{ p.image | relative_url }}" alt="" loading="lazy" width="1200" height="750">
+        </a>
+        <div class="work-body">
+          <h3><a href="{{ main.url }}">{{ p.name }}</a></h3>
+          <p class="work-line">{{ p.line }}</p>
+          <p class="muted">{{ p.about }}</p>
+          <p class="stack">{{ p.stack | join: " · " }}</p>
+          {% if p.links.size > 1 %}<p class="links-row">{% for l in p.links %}<a href="{{ l.url }}">{{ l.label }} <span aria-hidden="true">↗</span></a>{% endfor %}</p>{% endif %}
+        </div>
       </article>
-      <article class="glass glow project reveal"><span class="corner-br"></span>
-        <header><h3><a href="https://github.com/sachindots/MalwareDetectorAI">MalBro: hybrid malware detector</a></h3><span class="meta" style="font-family:var(--mono);font-size:13px;color:var(--muted)">Python · 2026</span></header>
-        <p>Detects malicious Windows PE and Linux ELF files by fusing two models. A static LightGBM model scores 2,568 EMBER features; a behavioral model scores API traces from sandboxed CPU emulation. An out-of-fold logistic stacker combines them. It runs fully offline, with a desktop GUI, a CI-friendly CLI, and folder monitoring.</p>
-        <div class="result">1,701 labelled PEs · static 0.968 AUC → fused 0.997 AUC · TPR @1% FPR 83% → 98%</div>
-        <div class="tags"><span>LightGBM</span><span>scikit-learn</span><span>EMBER</span><span>Speakeasy</span><span>Qiling</span><span>PySide6</span></div>
-      </article>
-      <article class="glass glow project reveal"><span class="corner-br"></span>
-        <header><h3><a href="https://github.com/sachindots/DeepLearningFirewall">Neural web application firewall</a></h3><span class="meta" style="font-family:var(--mono);font-size:13px;color:var(--muted)">Python · 2026</span></header>
-        <p>A character-level TextCNN that reads raw HTTP requests and flags SQL injection, XSS, path traversal and command injection without signatures. Parallel 3/5/7-width convolutions with global max-pooling make detection position-independent, so payloads are caught in the path, query or body. Served behind a Flask gateway with a live blocking dashboard and an <code>/inspect</code> scoring API.</p>
-        <div class="result">Trained on CSIC 2010 · class weighting · early stopping on validation AUC</div>
-        <div class="tags"><span>TensorFlow</span><span>Keras</span><span>TextCNN</span><span>Flask</span><span>pytest</span></div>
-      </article>
-      <article class="glass glow project reveal"><span class="corner-br"></span>
-        <header><h3><a href="https://github.com/sachindots/HuntAI">HuntAI: agentic recon framework</a></h3><span class="meta" style="font-family:var(--mono);font-size:13px;color:var(--muted)">Python · 2026</span></header>
-        <p>An LLM agent plans reconnaissance for authorized red-team work, and a human approves each step before it runs. Tool output is parsed into typed records, findings map to MITRE ATT&amp;CK and CVEs, and a scope guard plus an append-only audit log keep it safe. It runs on local or low-cost models (Ollama, NVIDIA NIM, Gemini) and ships with a precision/recall/F1 evaluation harness.</p>
-        <div class="tags"><span>LLM agents</span><span>FastAPI</span><span>Ollama</span><span>Docker</span><span>MITRE ATT&amp;CK</span></div>
-      </article>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<section id="skills">
+<section id="reels">
   <div class="wrap">
-    <span class="eyebrow">Skills</span><h2>The toolkit</h2>
-    <dl class="skills reveal">
-      <dt>Languages</dt><dd>Python (advanced), SQL, R, Java</dd>
-      <dt>Machine learning</dt><dd>TensorFlow/Keras, LightGBM, scikit-learn, CNNs, model evaluation (AUC, F1, precision/recall), data labeling</dd>
-      <dt>LLMs</dt><dd>Prompt engineering, RAG, CAG, LangChain, LangGraph, CrewAI, LLM evaluation</dd>
-      <dt>Engineering</dt><dd>REST APIs, FastAPI, Flask, Django, ETL pipelines, pytest, Git, CI/CD</dd>
-      <dt>Cloud</dt><dd>GCP, AWS, Docker</dd>
-      <dt>Architecture</dt><dd>Service migration, API design, pipeline design, sandboxing &amp; isolation, human-in-the-loop systems, design docs</dd>
-    </dl>
+    <div class="section-head reveal">
+      <p class="kicker">From Instagram{% if site.social.youtube != "" %} &amp; YouTube{% endif %}</p>
+      <h2>Short videos, written up properly</h2>
+      <p class="muted">Every reel gets a blog post with the code, commands and links from the video.</p>
+    </div>
+    {% if site.posts.size > 0 %}
+    <div class="reel-grid">
+      {% for post in site.posts limit:6 %}{% include post-card.html post=post %}{% endfor %}
+    </div>
+    <p class="links-row"><a href="{{ '/blog/' | relative_url }}">All posts →</a></p>
+    {% else %}
+    <div class="empty reveal">
+      <p>The first reels are on their way.</p>
+      <a class="btn" href="https://www.instagram.com/{{ site.social.instagram }}/">Follow @{{ site.social.instagram }}</a>
+    </div>
+    {% endif %}
   </div>
 </section>
 
-<section id="education">
-  <div class="wrap">
-    <span class="eyebrow">Education</span><h2>Studied</h2>
-    <div class="item reveal"><div class="when">2023 – 2025</div><div><h3>M.Sc. Data Analytics · Christ University</h3><div class="meta">Bangalore · GPA 3.4/4.0 · Machine Learning, AI, NLP</div></div></div>
-    <div class="item reveal"><div class="when">2020 – 2023</div><div><h3>B.Sc. Computer Science with Data Analytics · PSG College of Arts and Science</h3><div class="meta">Coimbatore · GPA 8.0/10 · Statistics, Predictive Analytics</div></div></div>
-  </div>
-</section>
-
-<section id="community">
-  <div class="wrap">
-    <span class="eyebrow">Leadership &amp; community</span><h2>Beyond the code</h2>
-    <div class="item reveal"><div class="when">2022 – 2023</div><div><h3>Cloud Infrastructure Lead &amp; Trainer · Google Developer Student Club, PSGCAS</h3><div class="meta">Trained 200+ students on GCP infrastructure, security and data management.</div></div></div>
-    <div class="item reveal"><div class="when">2021</div><div><h3>Chapter Leader · OWASP Erode</h3><div class="meta">Ran a security community under the OWASP Foundation, with online awareness and training events.</div></div></div>
-  </div>
-</section>
-
-<section id="writing">
-  <div class="wrap">
-    <span class="eyebrow">Writing</span><h2>Notes from the build</h2>
-    <div class="posts reveal">
-      <a href="https://github.com/sachindots/MalwareDetectorAI/blob/main/docs/BUILD_DIARY.md">Build diary: fusing static and dynamic malware models <span>MalBro</span></a>
-      <a href="https://github.com/sachindots/MalwareDetectorAI/blob/main/docs/HOW_IT_WORKS.md">How MalBro works, end to end <span>MalBro</span></a>
-      <a href="https://github.com/sachindots/HuntAI/blob/main/ARCHITECTURE.md">Architecture of a human-in-the-loop recon agent <span>HuntAI</span></a>
+<section id="about">
+  <div class="wrap about">
+    <div class="section-head reveal">
+      <p class="kicker">About</p>
+      <h2>Where I've worked</h2>
+    </div>
+    <ol class="timeline">
+      <li class="reveal"><time>Oct 2025 – Sep 2026</time><div><h3>ML Data Associate, Amazon (AGI-DS)</h3><p>Evaluated 200+ Alexa LLM responses a day and labelled hard edge cases from live traffic to cut retrieval errors.</p></div></li>
+      <li class="reveal"><time>May – Sep 2025</time><div><h3>Python Developer, Utsaha Technologies</h3><p>Moved 10+ Java Spring Boot microservices to Python and built REST APIs and ETL pipelines for AI model integration.</p></div></li>
+      <li class="reveal"><time>Aug 2024 – Apr 2025</time><div><h3>Freelance Developer, Atmega Software</h3><p>Built and deployed Django and Flask apps, and automated business workflows in Python.</p></div></li>
+    </ol>
+    <div class="about-grid">
+      <div class="reveal">
+        <h3>Education</h3>
+        <p>M.Sc. Data Analytics, Christ University, Bangalore (2025)</p>
+        <p>B.Sc. Computer Science with Data Analytics, PSG College of Arts and Science (2023)</p>
+      </div>
+      <div class="reveal">
+        <h3>Community</h3>
+        <p>Chapter leader, OWASP Erode (2021)</p>
+        <p>Cloud lead, Google Developer Student Club PSGCAS. Taught GCP to 200+ students (2022–23)</p>
+      </div>
+      <div class="reveal">
+        <h3>Tools I reach for</h3>
+        <p>Python, Rust, TypeScript, SQL. FastAPI, axum, React. LightGBM, TensorFlow, LangGraph. Docker, GCP, AWS.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="contact">
+<section id="contact" class="contact">
   <div class="wrap">
-    <span class="eyebrow">Contact</span><h2>Let's talk</h2>
-    <p class="lede" style="margin-bottom:24px">I'm open to software, AI and backend roles, especially on teams where I can grow toward technical leadership. The quickest way to reach me is email.</p>
-    <div class="cta">
-      <a class="btn primary" href="mailto:sachinselvarajuofficial@gmail.com">sachinselvarajuofficial@gmail.com</a>
-      <a class="btn" href="https://www.linkedin.com/in/sachinselvaraju/">LinkedIn</a>
-      <a class="btn" href="https://github.com/sachindots">GitHub</a>
-    </div>
+    <p class="kicker reveal">Contact</p>
+    <h2 class="reveal">Hiring for software, AI or backend roles? <a href="mailto:{{ site.author.email }}">Email me.</a></h2>
+    <p class="links-row reveal"><a href="{{ '/resume.pdf' | relative_url }}">Resume (PDF)</a>{% include social.html %}</p>
   </div>
 </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>© 2026 Sachin Selvaraju · Chennai, India · built end to end</span>
-    <nav aria-label="Footer"><a href="https://github.com/sachindots">GitHub</a><a href="https://www.linkedin.com/in/sachinselvaraju/">LinkedIn</a><a href="https://sachindots.github.io/arimaops/">ArimaOps</a></nav>
-  </div>
-</footer>
-
-<script src="assets/app.js" defer></script>
-</body>
-</html>

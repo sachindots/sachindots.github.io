@@ -1,0 +1,46 @@
+---
+layout: default
+body_class: post
+---
+<article class="wrap narrow">
+  <header class="post-head">
+    <p class="kicker"><a href="{{ '/blog/' | relative_url }}">Blog</a>{% if page.series %} · {{ page.series }}{% endif %}</p>
+    <h1>{{ page.title }}</h1>
+    <p class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time>
+      {% for t in page.tags %}<a class="tag" href="{{ '/blog/' | relative_url }}#{{ t | slugify }}">{{ t }}</a>{% endfor %}
+    </p>
+  </header>
+
+  {% include video.html post=page %}
+
+  <div class="prose">
+    {{ content }}
+  </div>
+
+  {% if page.series %}
+  {% assign parts = site.posts | where: "series", page.series | reverse %}
+  {% if parts.size > 1 %}
+  <nav class="series" aria-label="{{ page.series }}">
+    <p class="kicker">Series · {{ page.series }}</p>
+    <ol>{% for p in parts %}<li>{% if p.url == page.url %}<strong>{{ p.title }}</strong>{% else %}<a href="{{ p.url | relative_url }}">{{ p.title }}</a>{% endif %}</li>{% endfor %}</ol>
+  </nav>
+  {% endif %}
+  {% endif %}
+
+  <nav class="post-nav" aria-label="More posts">
+    {% if page.previous %}<a href="{{ page.previous.url | relative_url }}">← {{ page.previous.title }}</a>{% else %}<span></span>{% endif %}
+    {% if page.next %}<a href="{{ page.next.url | relative_url }}">{{ page.next.title }} →</a>{% endif %}
+  </nav>
+
+  {% if site.giscus.repo_id != "" %}
+  <section class="comments" aria-label="Comments">
+    <script src="https://giscus.app/client.js"
+      data-repo="{{ site.giscus.repo }}" data-repo-id="{{ site.giscus.repo_id }}"
+      data-category="{{ site.giscus.category }}" data-category-id="{{ site.giscus.category_id }}"
+      data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-emit-metadata="0"
+      data-input-position="top" data-theme="dark_dimmed" data-lang="en" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </section>
+  {% endif %}
+</article>

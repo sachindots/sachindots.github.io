@@ -1,0 +1,1 @@
+{% comment %}A post's thumbnail URL: its own image, else the YouTube frame, else nothing.{% endcomment %}{% if include.post.image %}{{ include.post.image | relative_url }}{% elsif include.post.youtube_id %}https://i.ytimg.com/vi/{{ include.post.youtube_id }}/hqdefault.jpg{% endif %}

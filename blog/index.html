@@ -1,0 +1,32 @@
+---
+layout: default
+title: Blog
+description: Write-ups of Sachin Selvaraju's Instagram reels and YouTube Shorts on AI agents, security and building software, with the code and commands from each video.
+body_class: blog
+---
+<div class="wrap">
+  <header class="page-head">
+    <p class="kicker">Blog</p>
+    <h1>Notes from the videos</h1>
+    <p class="lede">Each short video I post gets a written version here, with the code, commands and links from the video. <a href="{{ '/feed.xml' | relative_url }}">Follow by RSS</a>.</p>
+  </header>
+
+  {% assign tags = site.tags | sort %}
+  {% if tags.size > 0 %}
+  <div class="chips" role="group" aria-label="Filter by topic">
+    <button type="button" class="chip" aria-pressed="true" data-filter="">All</button>
+    {% for t in tags %}<button type="button" class="chip" aria-pressed="false" data-filter="{{ t[0] | downcase }}" id="{{ t[0] | slugify }}">{{ t[0] }} <span>{{ t[1].size }}</span></button>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if site.posts.size > 0 %}
+  <div class="reel-grid" id="posts">
+    {% for post in site.posts %}{% include post-card.html post=post %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>No posts yet. The first reels are on their way.</p>
+    <a class="btn" href="https://www.instagram.com/{{ site.social.instagram }}/">Follow @{{ site.social.instagram }}</a>
+  </div>
+  {% endif %}
+</div>

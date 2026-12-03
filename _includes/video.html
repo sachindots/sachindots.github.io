@@ -1,0 +1,13 @@
+{% comment %}Embeds a post's video. YouTube uses the privacy-enhanced domain; Instagram uses its official embed.{% endcomment %}
+{% if include.post.youtube_id %}
+<div class="video vertical">
+  <iframe src="https://www.youtube-nocookie.com/embed/{{ include.post.youtube_id }}?rel=0" title="{{ include.post.title | escape }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</div>
+{% elsif include.post.instagram %}
+<div class="video ig">
+  <blockquote class="instagram-media" data-instgrm-permalink="{{ include.post.instagram }}" data-instgrm-version="14">
+    <a href="{{ include.post.instagram }}">Watch “{{ include.post.title | escape }}” on Instagram</a>
+  </blockquote>
+</div>
+<script async src="https://www.instagram.com/embed.js"></script>
+{% endif %}
