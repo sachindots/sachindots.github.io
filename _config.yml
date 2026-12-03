@@ -32,9 +32,9 @@ logo: /assets/img/favicon.svg
 # Discussions on this repo; comments stay hidden while repo_id is empty.
 giscus:
   repo: sachindots/sachindots.github.io
-  repo_id: ""
+  repo_id: "R_kgDOVfPYCA"
   category: Announcements
-  category_id: ""
+  category_id: "DIC_kwDOVfPYCM4DMj9P"
 
 permalink: /blog/:title/
 markdown: kramdown
