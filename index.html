@@ -5,12 +5,12 @@ jsonld: person.html
 body_class: home
 ---
 {% assign featured = site.data.projects | first %}
+<canvas id="scene" aria-hidden="true"></canvas>
 <header class="hero">
-  <canvas id="scene" aria-hidden="true"></canvas>
   <div class="wrap hero-inner">
-    <p class="kicker">Software engineer · Bengaluru, India</p>
-    <h1>I build software that runs <em>teams of AI agents</em>, catches malware, and ships.</h1>
-    <p class="lede">I'm Sachin Selvaraju. I work across Python and Rust backends, AI systems and security. Right now I'm building <a href="#arimaops">ArimaOps</a>, and I post what I learn on <a href="https://www.instagram.com/{{ site.social.instagram }}/">Instagram</a>.</p>
+    <p class="kicker">Sachin Selvaraju · Bengaluru, India</p>
+    <h1 class="split">I build software that runs <em>teams of AI agents</em>, catches malware, and ships.</h1>
+    <p class="lede">I work across Python and Rust backends, AI systems and security. Right now I'm building <a href="#arimaops">ArimaOps</a>, and sharing everything I learn as <a href="#dotkios">DotKIOS</a>.</p>
     <div class="cta">
       <a class="btn primary" href="#arimaops">See ArimaOps</a>
       <a class="btn" href="{{ '/resume.pdf' | relative_url }}" download="Sachin_Selvaraju_Resume.pdf">Download resume</a>
@@ -24,7 +24,7 @@ body_class: home
   <div class="wrap">
     <div class="feature-head reveal">
       <p class="kicker">Featured project · {{ featured.year }}</p>
-      <h2>{{ featured.name }} <span class="tamil" lang="ta">{{ featured.tamil }}</span></h2>
+      <h2 class="split">{{ featured.name }} <span class="tamil" lang="ta">{{ featured.tamil }}</span></h2>
       <p class="feature-line">{{ featured.line }}</p>
     </div>
     <div class="feature-stage">
@@ -35,9 +35,40 @@ body_class: home
     <div class="feature-body">
       <p class="reveal">{{ featured.about }}</p>
       <dl class="facts">
-        {% for f in featured.facts %}<div class="reveal"><dt data-count>{{ f.n }}</dt><dd>{{ f.l }}</dd></div>{% endfor %}
+        {% for f in featured.facts %}<div class="fact reveal depth"><dt data-count>{{ f.n }}</dt><dd>{{ f.l }}</dd></div>{% endfor %}
       </dl>
       <p class="links-row reveal">{% for l in featured.links %}<a href="{{ l.url }}">{{ l.label }} <span aria-hidden="true">↗</span></a>{% endfor %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="dotkios" class="kios">
+  <div class="wrap kios-grid">
+    <div class="kios-copy">
+      <p class="kicker">Content · DotKIOS</p>
+      <h2 class="split">Knowledge is <em>OpenSource</em>.</h2>
+      <p class="kios-lede">DotKIOS is how I share what I learn. Every week, <strong>Dot</strong>, my 3D AI co-host, explains practical AI and tech using free tools and real GitHub repos. It's for students, career switchers and anyone starting from zero.</p>
+      <ul class="kios-list">
+        <li class="reveal"><span>01</span>One long video and 3 to 4 Shorts a week</li>
+        <li class="reveal"><span>02</span>Free AI tools, tested before I talk about them</li>
+        <li class="reveal"><span>03</span>The ArimaOps build, in public</li>
+      </ul>
+      <p class="motto reveal">“Knowledge is OpenSource. So is your next step.”</p>
+      <div class="cta reveal">
+        <a class="btn kios-btn" href="https://www.instagram.com/{{ site.social.instagram }}/">Follow @{{ site.social.instagram }}</a>
+        {% if site.social.youtube != "" %}<a class="btn" href="https://www.youtube.com/{{ site.social.youtube }}">YouTube</a>{% endif %}
+        <a class="btn ghost" href="{{ '/blog/' | relative_url }}">Written versions →</a>
+      </div>
+    </div>
+    <div class="kios-stage" aria-label="DotKIOS promo">
+      <div class="coin" aria-hidden="true">
+        <div class="coin-face front"><img src="{{ '/assets/img/dot-badge.webp' | relative_url }}" alt="" width="480" height="480"></div>
+        <div class="coin-face back"><span>KIOS</span><small>Knowledge is<br>OpenSource</small></div>
+      </div>
+      <figure class="phone">
+        <video src="{{ '/assets/video/dotkios-promo.mp4' | relative_url }}" poster="{{ '/assets/video/dotkios-promo.webp' | relative_url }}" muted loop playsinline preload="none" aria-label="DotKIOS intro: Dot, Sachin's AI co-host, introduces the channel"></video>
+        <button class="unmute" type="button" aria-pressed="false">Sound on</button>
+      </figure>
     </div>
   </div>
 </section>
@@ -46,16 +77,16 @@ body_class: home
   <div class="wrap">
     <div class="section-head reveal">
       <p class="kicker">Selected work</p>
-      <h2>Other things I've built</h2>
+      <h2 class="split">Other things I've built</h2>
     </div>
     <div class="work-grid">
       {% for p in site.data.projects offset:1 %}
       {% assign main = p.links | last %}
-      <article class="work tilt reveal">
+      <article class="work tilt reveal"><span class="glare" aria-hidden="true"></span>
         <a class="work-media" href="{{ main.url }}" tabindex="-1" aria-hidden="true">
           <img src="{{ p.image | relative_url }}" alt="" loading="lazy" width="1200" height="750">
         </a>
-        <div class="work-body">
+        <div class="work-body depth">
           <h3><a href="{{ main.url }}">{{ p.name }}</a></h3>
           <p class="work-line">{{ p.line }}</p>
           <p class="muted">{{ p.about }}</p>
@@ -71,8 +102,8 @@ body_class: home
 <section id="reels">
   <div class="wrap">
     <div class="section-head reveal">
-      <p class="kicker">From Instagram{% if site.social.youtube != "" %} &amp; YouTube{% endif %}</p>
-      <h2>Short videos, written up properly</h2>
+      <p class="kicker">DotKIOS on Instagram{% if site.social.youtube != "" %} &amp; YouTube{% endif %}</p>
+      <h2 class="split">Short videos, written up properly</h2>
       <p class="muted">Every reel gets a blog post with the code, commands and links from the video.</p>
     </div>
     {% if site.posts.size > 0 %}
@@ -93,7 +124,7 @@ body_class: home
   <div class="wrap about">
     <div class="section-head reveal">
       <p class="kicker">About</p>
-      <h2>Where I've worked</h2>
+      <h2 class="split">Where I've worked</h2>
     </div>
     <ol class="timeline">
       <li class="reveal"><time>Oct 2025 – Sep 2026</time><div><h3>ML Data Associate, Amazon (AGI-DS)</h3><p>Evaluated 200+ Alexa LLM responses a day and labelled hard edge cases from live traffic to cut retrieval errors.</p></div></li>
@@ -122,7 +153,7 @@ body_class: home
 <section id="contact" class="contact">
   <div class="wrap">
     <p class="kicker reveal">Contact</p>
-    <h2 class="reveal">Hiring for software, AI or backend roles? <a href="mailto:{{ site.author.email }}">Email me.</a></h2>
+    <h2 class="split">Hiring, collaborating, or building something with AI? <a href="mailto:{{ site.author.email }}">Email me.</a></h2>
     <p class="links-row reveal"><a href="{{ '/resume.pdf' | relative_url }}">Resume (PDF)</a>{% include social.html %}</p>
   </div>
 </section>
