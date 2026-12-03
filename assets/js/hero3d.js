@@ -1,10 +1,24 @@
-// Hero scene: a lead "core" with worker agents in orbit, passing tasks back and forth.
-// A picture of how ArimaOps works. Renders one still frame under reduced motion.
+// One fixed 3D world behind the whole page: a lead "core" with worker agents in orbit,
+// passing tasks back and forth (how ArimaOps works). Each section has a pose the scene
+// flies to as you scroll; DotKIOS turns it LED blue with its ring. Still frame under reduced motion.
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 
 const canvas = document.getElementById("scene");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const AMBER = 0xf2a93b, EMBER = 0xe2643a, CREAM = 0xf3eee5;
+const AMBER = new THREE.Color(0xf2a93b), EMBER = new THREE.Color(0xe2643a);
+const BLUE = new THREE.Color(0x4fc3ff), DEEP = new THREE.Color(0x1f5fd1), CREAM = 0xf3eee5;
+
+// x/y/z: where the team sits; s: scale; o: canvas opacity; b: 0 amber .. 1 DotKIOS blue; ring: DotKIOS ring.
+const POSES = {
+  top:      { x: 3.4, y: 0.1, z: 0, s: 1.0, o: 1.0, b: 0, ring: 0 },
+  arimaops: { x: 0, y: 2.2, z: -8, s: 1.7, o: 0.3, b: 0, ring: 0 },
+  dotkios:  { x: 3.9, y: 0.2, z: -3, s: 1.15, o: 0.95, b: 1, ring: 1 },
+  work:     { x: 4.6, y: -0.6, z: -3, s: 0.8, o: 0.4, b: 0.3, ring: 0 },
+  reels:    { x: -4.4, y: 0.6, z: -3, s: 0.8, o: 0.45, b: 1, ring: 0.6 },
+  about:    { x: 4.4, y: 0, z: -4, s: 0.75, o: 0.35, b: 0, ring: 0 },
+  contact:  { x: 0, y: -0.2, z: -1, s: 1.25, o: 0.9, b: 0, ring: 0 },
+};
+const FALLBACK = { x: 0, y: 0, z: -5, s: 0.9, o: 0.4, b: 0, ring: 0 };
 
 let renderer;
 try {
@@ -28,56 +42,73 @@ if (renderer) {
   const team = new THREE.Group();
   scene.add(team);
 
-  const core = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.05, 1),
-    new THREE.MeshStandardMaterial({ color: AMBER, emissive: EMBER, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2, flatShading: true })
-  );
-  const shell = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.5, 1)),
-    new THREE.LineBasicMaterial({ color: AMBER, transparent: true, opacity: 0.35 })
-  );
-  team.add(core, shell);
+  const coreMat = new THREE.MeshStandardMaterial({ color: AMBER.clone(), emissive: EMBER.clone(), emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2, flatShading: true });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), coreMat);
+  const shellMat = new THREE.LineBasicMaterial({ color: AMBER.clone(), transparent: true, opacity: 0.35 });
+  const shell = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.5, 1)), shellMat);
+  const ringMat = new THREE.MeshStandardMaterial({ color: BLUE, emissive: BLUE, emissiveIntensity: 1.2, transparent: true, opacity: 0 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.06, 16, 120), ringMat);
+  team.add(core, shell, ring);
 
   const workerGeo = new THREE.OctahedronGeometry(0.17, 0);
   const workers = Array.from({ length: 6 }, (_, i) => {
     const plane = new THREE.Group();
     plane.rotation.set(0.35 + i * 0.42, i * 1.05, 0.2 * i);
     const radius = 2.3 + (i % 3) * 0.55;
-    const ring = new THREE.LineLoop(
+    const path = new THREE.LineLoop(
       new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, radius, radius).getPoints(96).map((p) => new THREE.Vector3(p.x, p.y, 0))),
       new THREE.LineBasicMaterial({ color: CREAM, transparent: true, opacity: 0.07 })
     );
     const mesh = new THREE.Mesh(workerGeo, new THREE.MeshStandardMaterial({ color: i === 0 ? 0x9fb4ff : CREAM, emissive: i === 0 ? 0x4455aa : 0x553311, roughness: 0.4, flatShading: true }));
-    plane.add(ring, mesh);
+    plane.add(path, mesh);
     team.add(plane);
-    return { plane, mesh, radius, angle: i * 1.7, speed: 0.12 + (i % 3) * 0.05, world: new THREE.Vector3() };
+    return { mesh, radius, angle: i * 1.7, speed: 0.12 + (i % 3) * 0.05, world: new THREE.Vector3() };
   });
 
-  // Links from the core to each worker, rewritten every frame.
   const linkPos = new Float32Array(workers.length * 6);
   const linkGeo = new THREE.BufferGeometry();
   linkGeo.setAttribute("position", new THREE.BufferAttribute(linkPos, 3));
-  const links = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ color: AMBER, transparent: true, opacity: 0.18 }));
-  team.add(links);
+  const linkMat = new THREE.LineBasicMaterial({ color: AMBER.clone(), transparent: true, opacity: 0.18 });
+  team.add(new THREE.LineSegments(linkGeo, linkMat));
 
-  // Packets travel along a link: a task out to a worker, or a pull request back to the core.
   const packetGeo = new THREE.SphereGeometry(0.055, 10, 10);
   const packets = Array.from({ length: 8 }, (_, i) => {
-    const m = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? CREAM : AMBER }));
+    const m = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? CREAM : AMBER.clone() }));
     team.add(m);
     return { m, w: i % workers.length, t: Math.random(), speed: 0.25 + Math.random() * 0.35, out: i % 2 === 0 };
   });
 
-  const dustCount = 700;
+  // Dust fills a tall column so there is always depth to fly through while scrolling.
+  const dustCount = 1100;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
-    const r = 5 + Math.random() * 9, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-    dustPos.set([r * Math.sin(ph) * Math.cos(th), r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph) - 3], i * 3);
+    dustPos.set([(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 40, -Math.random() * 18 + 2], i * 3);
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xd9b98a, size: 0.035, transparent: true, opacity: 0.55, sizeAttenuation: true }));
+  const dustMat = new THREE.PointsMaterial({ color: 0xd9b98a, size: 0.035, transparent: true, opacity: 0.55 });
+  const dust = new THREE.Points(dustGeo, dustMat);
   scene.add(dust);
+
+  const sections = Object.keys(POSES).map((id) => [id === "top" ? document.querySelector(".hero") : document.getElementById(id), POSES[id]]).filter(([el]) => el);
+  const cur = { ...POSES.top };
+  let narrow = false;
+
+  // The pose of whichever section owns the middle of the screen, blended with the next one.
+  function targetPose() {
+    const mid = innerHeight / 2;
+    for (let i = 0; i < sections.length; i++) {
+      const r = sections[i][0].getBoundingClientRect();
+      if (r.top <= mid && r.bottom > mid) {
+        const next = sections[i + 1];
+        const k = next ? Math.max(0, (mid - (r.bottom - innerHeight * 0.35)) / (innerHeight * 0.35)) : 0;
+        if (!next || k <= 0) return sections[i][1];
+        const a = sections[i][1], b = next[1], t = Math.min(1, k);
+        return Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * t]));
+      }
+    }
+    return FALLBACK;
+  }
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener("pointermove", (e) => {
@@ -86,31 +117,45 @@ if (renderer) {
   }, { passive: true });
 
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 720 ? 1.5 : 2));
+    const w = innerWidth, h = innerHeight;
+    narrow = w < 900;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, narrow ? 1.5 : 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    // Wide screens: the team sits right of the headline. Narrow: centred, smaller, behind the text.
-    const wide = w >= 900;
-    team.position.set(wide ? 3.4 : 0, wide ? 0.1 : 2.2, wide ? 0 : -3);
-    team.scale.setScalar(wide ? 1 : 0.8);
-    canvas.style.opacity = wide ? "1" : "0.4";
   }
 
+  const tmp = new THREE.Color();
   const clock = new THREE.Clock();
-  function frame() {
+  function frame(snap) {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     pointer.x += (pointer.tx - pointer.x) * 0.04;
     pointer.y += (pointer.ty - pointer.y) * 0.04;
-    const scroll = Math.min(1, scrollY / innerHeight);
 
-    team.rotation.y = t * 0.08 + pointer.x * 0.35 + scroll * 1.2;
-    team.rotation.x = pointer.y * 0.2 - scroll * 0.3;
-    camera.position.z = 11 + scroll * 4;
+    const goal = targetPose(), ease = snap ? 1 : 1 - Math.pow(0.02, dt);
+    for (const k in cur) cur[k] += (goal[k] - cur[k]) * ease;
+
+    // Narrow screens: keep the team centred and up top, behind the text, and quieter.
+    team.position.set(narrow ? 0 : cur.x, narrow ? cur.y + 2.2 : cur.y, narrow ? cur.z - 3 : cur.z);
+    team.scale.setScalar(cur.s * (narrow ? 0.8 : 1));
+    canvas.style.opacity = (cur.o * (narrow ? 0.45 : 1)).toFixed(3);
+
+    tmp.copy(AMBER).lerp(BLUE, cur.b);
+    coreMat.color.copy(tmp); shellMat.color.copy(tmp); linkMat.color.copy(tmp); glow.color.copy(tmp);
+    coreMat.emissive.copy(EMBER).lerp(DEEP, cur.b);
+    packets.forEach((p, i) => { if (i % 2 === 0) p.m.material.color.copy(tmp); });
+    ringMat.opacity = cur.ring;
+    ring.scale.setScalar(0.6 + cur.ring * 0.4);
+    ring.rotation.set(Math.PI / 2.4 + Math.sin(t * 0.6) * 0.15, t * 0.4, 0);
+
+    const scrollTurn = scrollY / innerHeight;
+    team.rotation.y = t * 0.08 + pointer.x * 0.35 + scrollTurn * 0.6;
+    team.rotation.x = pointer.y * 0.2 + Math.sin(scrollTurn) * 0.15;
     core.rotation.set(t * 0.15, t * 0.22, 0);
     shell.rotation.set(-t * 0.1, t * 0.05, 0);
-    core.material.emissiveIntensity = 0.5 + Math.sin(t * 2) * 0.12;
+    coreMat.emissiveIntensity = 0.5 + Math.sin(t * 2) * 0.12;
+    // Dust drifts up as you scroll down, so the page feels like a descent through space.
+    dust.position.y = scrollTurn * 1.6;
     dust.rotation.y = t * 0.01;
 
     team.updateMatrixWorld();
@@ -127,8 +172,7 @@ if (renderer) {
     packets.forEach((p) => {
       p.t += p.speed * dt;
       if (p.t > 1) { p.t = 0; p.w = Math.floor(Math.random() * workers.length); p.out = !p.out; }
-      const k = p.out ? p.t : 1 - p.t;
-      p.m.position.copy(workers[p.w].world).multiplyScalar(k);
+      p.m.position.copy(workers[p.w].world).multiplyScalar(p.out ? p.t : 1 - p.t);
     });
 
     renderer.render(scene, camera);
@@ -139,10 +183,11 @@ if (renderer) {
 
   if (reduce) {
     clock.elapsedTime = 4;
-    frame();
+    frame(true);
+    let still = false;
+    addEventListener("scroll", () => { if (!still) { still = true; requestAnimationFrame(() => { still = false; frame(true); }); } }, { passive: true });
   } else {
-    let visible = true;
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
-    renderer.setAnimationLoop(() => { if (visible && !document.hidden) frame(); else clock.getDelta(); });
+    frame(true);
+    renderer.setAnimationLoop(() => { if (!document.hidden) frame(false); else clock.getDelta(); });
   }
 }

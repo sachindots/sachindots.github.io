@@ -21,6 +21,7 @@
     <a class="mark" href="{{ '/' | relative_url }}" aria-label="Home">sachin<span>.</span>dots</a>
     <div class="links">
       <a href="{{ '/#arimaops' | relative_url }}">ArimaOps</a>
+      <a href="{{ '/#dotkios' | relative_url }}">DotKIOS</a>
       <a href="{{ '/#work' | relative_url }}">Work</a>
       <a href="{{ '/blog/' | relative_url }}"{% if page.url contains '/blog/' %} aria-current="page"{% endif %}>Blog</a>
       <a href="{{ '/#about' | relative_url }}">About</a>
@@ -37,7 +38,7 @@
   <div class="wrap">
     <div>
       <p class="mark">sachin<span>.</span>dots</p>
-      <p class="muted">Software engineer in India. Building <a href="https://arimaops.tech/">ArimaOps</a>.</p>
+      <p class="muted">Building <a href="https://arimaops.tech/">ArimaOps</a>. Sharing what I learn as <a href="{{ '/#dotkios' | relative_url }}">DotKIOS</a>.</p>
     </div>
     <nav aria-label="Elsewhere">
       {% include social.html %}
