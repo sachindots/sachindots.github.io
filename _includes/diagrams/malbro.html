@@ -1,0 +1,29 @@
+<figure class="diagram">
+<svg viewBox="0 0 780 330" role="img" aria-labelledby="malbro-dia-t">
+  <title id="malbro-dia-t">MalBro pipeline: a PE or ELF file goes two ways. Static: EMBER2024 features into a LightGBM model. Dynamic: the file runs in a CPU emulator, and its trace and capa capabilities go into a behaviour model. A logistic-regression fusion model, trained out of fold, combines both scores into a verdict.</title>
+  <path class="edge" id="mb-p1" d="M140 150 C170 150 170 70 200 70"/>
+  <path class="edge" id="mb-p2" d="M140 170 C170 170 170 250 200 250"/>
+  <path class="edge" d="M370 70 H410"/>
+  <path class="edge" d="M370 250 H410"/>
+  <path class="edge" id="mb-p3" d="M570 70 C600 70 590 140 610 140"/>
+  <path class="edge blue" id="mb-p4" d="M570 250 C600 250 590 180 610 180"/>
+  <path class="edge" d="M695 204 V244"/>
+
+  <circle class="packet" r="4"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#mb-p1"/></animateMotion></circle>
+  <circle class="packet" r="4" style="fill:#4fc3ff"><animateMotion dur="2.4s" begin=".6s" repeatCount="indefinite"><mpath href="#mb-p2"/></animateMotion></circle>
+  <circle class="packet" r="4"><animateMotion dur="2s" begin="1.2s" repeatCount="indefinite"><mpath href="#mb-p3"/></animateMotion></circle>
+  <circle class="packet" r="4" style="fill:#4fc3ff"><animateMotion dur="2s" begin="1.6s" repeatCount="indefinite"><mpath href="#mb-p4"/></animateMotion></circle>
+
+  <text class="zone-label" x="200" y="26">Static · what the file is</text>
+  <text class="zone-label" x="200" y="310">Dynamic · what the file does</text>
+
+  <g class="node" style="--d:0"><rect x="10" y="126" width="130" height="68" rx="12"/><text x="26" y="154">Suspect file</text><text class="sub" x="26" y="174">Windows PE · Linux ELF</text></g>
+  <g class="node" style="--d:1"><rect x="200" y="42" width="170" height="56" rx="10"/><text x="216" y="66">EMBER2024 features</text><text class="sub" x="216" y="84">2,568 numbers per file</text></g>
+  <g class="node hot" style="--d:2"><rect x="410" y="42" width="160" height="56" rx="10"/><text x="426" y="66">Static model</text><text class="sub" x="426" y="84">LightGBM</text></g>
+  <g class="node" style="--d:3"><rect x="200" y="222" width="170" height="56" rx="10"/><text x="216" y="246">CPU emulator</text><text class="sub" x="216" y="264">Speakeasy · Qiling</text></g>
+  <g class="node blue" style="--d:4"><rect x="410" y="222" width="160" height="56" rx="10"/><text x="426" y="246">Behaviour model</text><text class="sub" x="426" y="264">API trace + capa</text></g>
+  <g class="node hot" style="--d:5"><rect x="610" y="118" width="160" height="86" rx="12"/><text x="626" y="146">Fusion</text><text class="sub" x="626" y="166">logistic regression</text><text class="sub" x="626" y="184">trained out of fold</text></g>
+  <g class="node" style="--d:6"><rect x="610" y="244" width="160" height="56" rx="10"/><text x="626" y="268">Verdict</text><text class="sub" x="626" y="286">benign · suspect · malicious</text></g>
+</svg>
+<figcaption>Two opinions on every file: what it looks like on disk, and what it does when it runs. A small third model learns how much to trust each.</figcaption>
+</figure>
