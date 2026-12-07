@@ -1,0 +1,17 @@
+<figure class="diagram">
+<svg viewBox="0 0 780 250" role="img" aria-labelledby="oof-dia-t">
+  <title id="oof-dia-t">Out-of-fold prediction with five folds: in each round the model trains on four folds and scores the fifth, so every file is scored by a model that never saw it.</title>
+  <text class="zone-label" x="20" y="22">Five rounds · data split into five folds</text>
+  {% for row in (0..4) %}{% assign y = row | times: 42 | plus: 40 %}
+  <g class="node" style="--d:{{ row }}">
+    <text class="sub" x="20" y="{{ y | plus: 22 }}">Round {{ row | plus: 1 }}</text>
+    {% for col in (0..4) %}{% assign x = col | times: 112 | plus: 110 %}
+    <rect x="{{ x }}" y="{{ y }}" width="100" height="32" rx="7"{% if col == row %} style="stroke:#4fc3ff;fill:rgba(79,195,255,.18)"{% endif %}/>
+    <text class="sub" x="{{ x | plus: 14 }}" y="{{ y | plus: 21 }}">{% if col == row %}score{% else %}train{% endif %}</text>
+    {% endfor %}
+  </g>
+  {% endfor %}
+  <g class="node" style="--d:6"><rect x="690" y="88" width="80" height="92" rx="10" style="stroke:var(--amber)"/><text x="702" y="124">Every</text><text x="702" y="142">file</text><text class="sub" x="702" y="160">scored once</text></g>
+</svg>
+<figcaption>Each file's dynamic score comes from the round where it was held out, so the fusion model learns from honest scores, not memorised ones.</figcaption>
+</figure>
