@@ -18,9 +18,13 @@ const POSES = {
   about:    { x: 4.4, y: 0, z: -4, s: 0.75, o: 0.35, b: 0, ring: 0 },
   contact:  { x: 0, y: -0.2, z: -1, s: 1.25, o: 0.9, b: 0, ring: 0 },
 };
-const FALLBACK = { x: 0, y: 0, z: -5, s: 0.9, o: 0.4, b: 0, ring: 0 };
+// Behind long text on narrow screens the world is a faint glow; the home hero can take more.
+const NARROW_DIM = document.body.classList.contains("home") ? 0.45 : 0.22;
+const FALLBACK = { x: 4.6, y: 0, z: -5, s: 0.85, o: 0.22, b: 0.5, ring: 0.3 };
 
-const sections = Object.keys(POSES).map((id) => [id === "top" ? document.querySelector(".hero") : document.getElementById(id), POSES[id]]).filter(([el]) => el);
+// Post text is centred, so on posts the world opens far right and quieter.
+if (document.body.classList.contains("post")) POSES.top = { x: 5.6, y: 0.4, z: -3, s: 0.8, o: 0.55, b: 0.4, ring: 0.4 };
+const sections = Object.keys(POSES).map((id) => [id === "top" ? document.querySelector(".hero, .page-head, .post-head") : document.getElementById(id), POSES[id]]).filter(([el]) => el);
 let spans = [];
 const measure = () => { spans = sections.map(([el]) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; }); };
 measure();
@@ -159,7 +163,7 @@ if (renderer) {
     // Narrow screens: keep the team centred and up top, behind the text, and quieter.
     team.position.set(narrow ? 0 : cur.x, narrow ? cur.y + 2.2 : cur.y, narrow ? cur.z - 3 : cur.z);
     team.scale.setScalar(cur.s * (narrow ? 0.8 : 1));
-    const op = (cur.o * (narrow ? 0.45 : 1)).toFixed(2);
+    const op = (cur.o * (narrow ? NARROW_DIM : 1)).toFixed(2);
     if (op !== lastOpacity) canvas.style.opacity = lastOpacity = op;
 
     tmp.copy(AMBER).lerp(BLUE, cur.b);
@@ -240,7 +244,7 @@ function cssWorld() {
     world.style.setProperty("--x", narrow ? "0px" : (cur.x * innerWidth * 0.075).toFixed(1) + "px");
     world.style.setProperty("--y", ((narrow ? -2.2 - cur.y : -cur.y) * innerHeight * 0.08).toFixed(1) + "px");
     world.style.setProperty("--s", (cur.s * (narrow ? 0.7 : 1) * (1 + cur.z * 0.06)).toFixed(3));
-    world.style.setProperty("--o", (cur.o * (narrow ? 0.45 : 1)).toFixed(3));
+    world.style.setProperty("--o", (cur.o * (narrow ? NARROW_DIM : 1)).toFixed(3));
     world.style.setProperty("--b", cur.b.toFixed(3));
     world.style.setProperty("--ring", cur.ring.toFixed(3));
     if (!reduce) requestAnimationFrame(step);

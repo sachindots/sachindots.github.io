@@ -1,18 +1,17 @@
 ---
 layout: default
-body_class: post
 ---
 <article class="wrap narrow">
   <header class="post-head">
     <p class="kicker"><a href="{{ '/blog/' | relative_url }}">Blog</a>{% if page.series %} · {{ page.series }}{% endif %}</p>
-    <h1>{{ page.title }}</h1>
+    <h1 class="split">{{ page.title }}</h1>
     <p class="post-meta">
       <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time>
       {% for t in page.tags %}<a class="tag" href="{{ '/blog/' | relative_url }}#{{ t | slugify }}">{{ t }}</a>{% endfor %}
     </p>
   </header>
 
-  {% include video.html post=page %}
+  <div class="cover" data-tilt-scroll>{% include video.html post=page %}</div>
 
   <div class="prose">
     {{ content }}

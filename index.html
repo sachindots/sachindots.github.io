@@ -1,11 +1,9 @@
 ---
 layout: default
-hero3d: true
 jsonld: person.html
 body_class: home
 ---
 {% assign featured = site.data.projects | first %}
-<canvas id="scene" aria-hidden="true"></canvas>
 <header class="hero">
   <div class="wrap hero-inner">
     <p class="kicker">Sachin Selvaraju · Bengaluru, India</p>
@@ -106,9 +104,10 @@ body_class: home
       <h2 class="split">Short videos, written up properly</h2>
       <p class="muted">Every reel gets a blog post with the code, commands and links from the video.</p>
     </div>
-    {% if site.posts.size > 0 %}
+    {% assign shown = 0 %}{% capture reels %}{% for post in site.posts %}{% if shown < 6 %}{% unless post.tags contains 'Build log' %}{% include post-card.html post=post %}{% assign shown = shown | plus: 1 %}{% endunless %}{% endif %}{% endfor %}{% endcapture %}
+    {% if shown > 0 %}
     <div class="reel-grid">
-      {% for post in site.posts limit:6 %}{% include post-card.html post=post %}{% endfor %}
+      {{ reels }}
     </div>
     <p class="links-row"><a href="{{ '/blog/' | relative_url }}">All posts →</a></p>
     {% else %}

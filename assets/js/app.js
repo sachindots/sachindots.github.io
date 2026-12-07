@@ -9,7 +9,7 @@
   const applyFilter = (tag) => {
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === tag)));
     $$("#posts .reel").forEach((card) => {
-      card.hidden = tag !== "" && !card.dataset.tags.split(" ").includes(tag);
+      card.hidden = tag !== "" && !card.dataset.tags.split("|").includes(tag);
     });
   };
   chips.forEach((c) => c.addEventListener("click", () => {
@@ -97,17 +97,29 @@
     requestAnimationFrame(step);
   }
 
-  // Scroll-driven 3D: the ArimaOps screen lies flat as it arrives; the Dot coin flips as you pass.
-  const screen = document.querySelector("[data-tilt-scroll]");
+  // Long-form pieces arrive one by one: headings, figures, diagrams, tables.
+  $$(".prose > h2, .prose > figure, .prose > table, .prose > pre, .prose > blockquote, .prose .diagram, .prose .stat-row").forEach((el) => {
+    el.classList.add("reveal");
+    io.observe(el);
+  });
+
+  // Scroll-driven 3D: screens and post covers lie flat as they arrive; the Dot coin flips as you pass.
+  const screens = $$("[data-tilt-scroll]");
+  const bar = document.querySelector(".read-progress");
+  const article = document.querySelector(".prose");
   const coin = document.querySelector(".coin");
   const parallax = $$(".work-media img");
   const progress = (el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); };
   const onScroll3d = () => {
-    if (screen) {
-      const r = screen.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.9)));
-      screen.style.setProperty("--rx", (32 * (1 - p)).toFixed(2) + "deg");
-      screen.style.setProperty("--sc", (0.86 + 0.14 * p).toFixed(3));
+    const sr = screens.map((s) => s.getBoundingClientRect());
+    screens.forEach((s, i) => {
+      const p = Math.min(1, Math.max(0, (innerHeight - sr[i].top) / (innerHeight * 0.9)));
+      s.style.setProperty("--rx", (32 * (1 - p)).toFixed(2) + "deg");
+      s.style.setProperty("--sc", (0.86 + 0.14 * p).toFixed(3));
+    });
+    if (bar && article) {
+      const r = article.getBoundingClientRect();
+      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, -r.top / (r.height - innerHeight * 0.6))).toFixed(3)})`;
     }
     const rects = parallax.map((img) => img.parentElement.getBoundingClientRect());
     parallax.forEach((img, i) => {
