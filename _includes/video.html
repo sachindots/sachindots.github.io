@@ -10,4 +10,6 @@
   </blockquote>
 </div>
 <script async src="https://www.instagram.com/embed.js"></script>
+{% elsif site.social.instagram != "" %}
+<p class="post-meta">The video for this post is on Instagram: <a href="https://www.instagram.com/{{ site.social.instagram }}/">@{{ site.social.instagram }}</a>.</p>
 {% endif %}

@@ -1,10 +1,9 @@
 ---
 title: "I tested Amazon's Chronos-3 forecasting AI on real electricity data"
-date: 2026-12-09 19:30:00 +0530
+date: 2026-12-07 15:30:00 +0530
 description: "Chronos-3 can take a plain-English note with its forecast. On Great Britain's power use over Easter 2025, the note made it slightly worse."
 tags: [Forecasting, Open-source AI]
 series: Build with Dot
-instagram:          # add the reel link once it is live: https://www.instagram.com/reel/CODE/
 image: /assets/img/posts/amazon-chronos-3-forecast-test.webp
 ---
 

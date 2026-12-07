@@ -1,10 +1,9 @@
 ---
 title: "3 AI and research internships closing soon (December 2026)"
-date: 2026-12-10 19:30:00 +0530
+date: 2026-12-07 15:31:00 +0530
 description: "ICTS-TIFR, the Indian Army's AI/ML internship on AICTE, and JNCASR: who can apply, what they pay, and when they close."
 tags: [Internships, Careers]
 series: Zero to Hired
-instagram:          # add the reel link once it is live: https://www.instagram.com/reel/CODE/
 image: /assets/img/posts/ai-research-internships-december-2026.webp
 ---
 
