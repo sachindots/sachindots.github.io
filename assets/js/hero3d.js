@@ -1,19 +1,18 @@
-// One fixed 3D world behind the whole page: a lead "core" with worker agents in orbit,
-// passing tasks back and forth (how ArimaOps works). Each section has a pose the scene
-// flies to as you scroll; DotKIOS turns it LED blue with its ring. Still frame under reduced motion.
+// One fixed 3D world behind the whole page: a network graph of the work, as a sphere that
+// regroups into labelled clusters as you scroll. Each section has a pose the graph flies to.
+// Monochrome, with DotKIOS blue only for hubs and signals. Still frame under reduced motion.
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 
 const canvas = document.getElementById("scene");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const AMBER = new THREE.Color(0xf2a93b), EMBER = new THREE.Color(0xe2643a);
-const BLUE = new THREE.Color(0x4fc3ff), DEEP = new THREE.Color(0x1f5fd1), CREAM = 0xf3eee5;
+const WHITE = 0xf4f4f2, BLUE = 0x4fc3ff;
 
-// x/y/z: where the team sits; s: scale; o: canvas opacity; b: 0 amber .. 1 DotKIOS blue; ring: DotKIOS ring.
+// x/y/z: where the graph sits; s: scale; o: opacity; b: 0 sphere .. 1 labelled clusters; ring: signal strength.
 const POSES = {
   top:      { x: 3.4, y: 0.1, z: 0, s: 1.0, o: 1.0, b: 0, ring: 0 },
   arimaops: { x: 0, y: 2.2, z: -8, s: 1.7, o: 0.3, b: 0, ring: 0 },
   dotkios:  { x: 3.9, y: 0.2, z: -3, s: 1.15, o: 0.95, b: 1, ring: 1 },
-  work:     { x: 4.6, y: -0.6, z: -3, s: 0.8, o: 0.4, b: 0.3, ring: 0 },
+  work:     { x: 4.6, y: -0.6, z: -3, s: 0.8, o: 0.45, b: 1, ring: 0.4 },
   reels:    { x: -4.4, y: 0.6, z: -3, s: 0.8, o: 0.45, b: 1, ring: 0.6 },
   about:    { x: 4.4, y: 0, z: -4, s: 0.75, o: 0.35, b: 0, ring: 0 },
   contact:  { x: 0, y: -0.2, z: -1, s: 1.25, o: 0.9, b: 0, ring: 0 },
@@ -62,63 +61,85 @@ if (renderer) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0, 11);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-  const glow = new THREE.PointLight(AMBER, 60, 20);
-  scene.add(glow);
-  const rim = new THREE.DirectionalLight(0x8fa8ff, 0.8);
-  rim.position.set(-5, 4, 3);
-  scene.add(rim);
-
   const team = new THREE.Group();
   scene.add(team);
 
-  const coreMat = new THREE.MeshStandardMaterial({ color: AMBER.clone(), emissive: EMBER.clone(), emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2, flatShading: true });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), coreMat);
-  const shellMat = new THREE.LineBasicMaterial({ color: AMBER.clone(), transparent: true, opacity: 0.35 });
-  const shell = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.5, 1)), shellMat);
-  const ringMat = new THREE.MeshStandardMaterial({ color: BLUE, emissive: BLUE, emissiveIntensity: 1.2, transparent: true, opacity: 0 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.06, 16, 120), ringMat);
-  team.add(core, shell, ring);
-
-  const workerGeo = new THREE.OctahedronGeometry(0.17, 0);
-  const workers = Array.from({ length: 6 }, (_, i) => {
-    const plane = new THREE.Group();
-    plane.rotation.set(0.35 + i * 0.42, i * 1.05, 0.2 * i);
-    const radius = 2.3 + (i % 3) * 0.55;
-    const path = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, radius, radius).getPoints(96).map((p) => new THREE.Vector3(p.x, p.y, 0))),
-      new THREE.LineBasicMaterial({ color: CREAM, transparent: true, opacity: 0.07 })
-    );
-    const mesh = new THREE.Mesh(workerGeo, new THREE.MeshStandardMaterial({ color: i === 0 ? 0x9fb4ff : CREAM, emissive: i === 0 ? 0x4455aa : 0x553311, roughness: 0.4, flatShading: true }));
-    plane.add(path, mesh);
-    team.add(plane);
-    return { mesh, radius, angle: i * 1.7, speed: 0.12 + (i % 3) * 0.05, world: new THREE.Vector3() };
+  // Two layouts for the same nodes: a sphere (everything connected) and six clusters
+  // around labelled hubs (the work, grouped). Scrolling morphs between them via pose.b.
+  const HUBS = ["ArimaOps", "MalBro", "DotKIOS", "Rust", "Python", "Security"];
+  const N = 110;
+  const sphere = [], clusters = [], owner = [];
+  const hubAt = HUBS.map((_, h) => {
+    const a = (h / HUBS.length) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(a) * 2.9, Math.sin(a * 2) * 0.7, Math.sin(a) * 2.9);
   });
+  const fib = (k) => { const y = 1 - (k / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = k * 2.399963; return new THREE.Vector3(Math.cos(th) * r * 2.6, y * 2.6, Math.sin(th) * r * 2.6); };
+  const hubSlots = HUBS.map((_, h) => Math.round((h + 0.5) * N / HUBS.length));
+  const rest = [...Array(N).keys()].filter((k) => !hubSlots.includes(k));
+  for (let i = 0; i < N; i++) {
+    sphere.push(fib(i < HUBS.length ? hubSlots[i] : rest[i - HUBS.length]));
+    const h = i < HUBS.length ? i : Math.floor(Math.random() * HUBS.length);
+    owner.push(h);
+    clusters.push(i < HUBS.length ? hubAt[h].clone() : hubAt[h].clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.35 + Math.random() * 0.75)));
+  }
 
-  const linkPos = new Float32Array(workers.length * 6);
+  // Edges: each node to its two nearest neighbours on the sphere, plus every node to its hub.
+  const edges = new Set();
+  const key = (a, b) => (a < b ? a * 1000 + b : b * 1000 + a);
+  for (let i = 0; i < N; i++) {
+    sphere.map((p, j) => [j, p.distanceToSquared(sphere[i])]).filter(([j]) => j !== i)
+      .sort((a, b) => a[1] - b[1]).slice(0, 2).forEach(([j]) => edges.add(key(i, j)));
+  }
+  const hubLinks = [];
+  for (let i = HUBS.length; i < N; i++) if (!edges.has(key(i, owner[i]))) hubLinks.push([owner[i], i]);
+  const edgeList = [...[...edges].map((k) => [Math.floor(k / 1000), k % 1000]), ...hubLinks];
+  const meshEdges = edgeList.length - hubLinks.length;
+
+  const nodePos = new Float32Array(N * 3);
+  const nodeGeo = new THREE.BufferGeometry();
+  nodeGeo.setAttribute("position", new THREE.BufferAttribute(nodePos, 3));
+  nodeGeo.setDrawRange(HUBS.length, N - HUBS.length);
+  team.add(new THREE.Points(nodeGeo, new THREE.PointsMaterial({ color: WHITE, size: 0.06 })));
+  const hubGeo = new THREE.BufferGeometry();
+  hubGeo.setAttribute("position", new THREE.BufferAttribute(nodePos, 3));
+  hubGeo.setDrawRange(0, HUBS.length);
+  const hubMat = new THREE.PointsMaterial({ color: BLUE, size: 0.16 });
+  team.add(new THREE.Points(hubGeo, hubMat));
+
+  const edgePos = new Float32Array(edgeList.length * 6);
+  const edgeGeo = new THREE.BufferGeometry();
+  edgeGeo.setAttribute("position", new THREE.BufferAttribute(edgePos, 3));
+  edgeGeo.setDrawRange(0, meshEdges * 2);
+  const edgeMat = new THREE.LineBasicMaterial({ color: WHITE, transparent: true, opacity: 0.13 });
+  team.add(new THREE.LineSegments(edgeGeo, edgeMat));
   const linkGeo = new THREE.BufferGeometry();
-  linkGeo.setAttribute("position", new THREE.BufferAttribute(linkPos, 3));
-  const linkMat = new THREE.LineBasicMaterial({ color: AMBER.clone(), transparent: true, opacity: 0.18 });
+  linkGeo.setAttribute("position", new THREE.BufferAttribute(edgePos, 3));
+  linkGeo.setDrawRange(meshEdges * 2, hubLinks.length * 2);
+  const linkMat = new THREE.LineBasicMaterial({ color: BLUE, transparent: true, opacity: 0 });
   team.add(new THREE.LineSegments(linkGeo, linkMat));
 
-  const packetGeo = new THREE.SphereGeometry(0.055, 10, 10);
-  const packets = Array.from({ length: 8 }, (_, i) => {
-    const m = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? CREAM : AMBER.clone() }));
-    team.add(m);
-    return { m, w: i % workers.length, t: Math.random(), speed: 0.25 + Math.random() * 0.35, out: i % 2 === 0 };
-  });
+  // Signal packets: blue points travelling along random edges.
+  const packets = Array.from({ length: 16 }, () => ({ e: Math.floor(Math.random() * edgeList.length), t: Math.random(), speed: 0.4 + Math.random() * 0.6 }));
+  const packetPos = new Float32Array(packets.length * 3);
+  const packetGeo = new THREE.BufferGeometry();
+  packetGeo.setAttribute("position", new THREE.BufferAttribute(packetPos, 3));
+  team.add(new THREE.Points(packetGeo, new THREE.PointsMaterial({ color: BLUE, size: 0.09 })));
 
-  // Dust fills a tall column so there is always depth to fly through while scrolling.
-  const dustCount = 1100;
+  const dustCount = 900;
   const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    dustPos.set([(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 40, -Math.random() * 18 + 2], i * 3);
-  }
+  for (let i = 0; i < dustCount; i++) dustPos.set([(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 40, -Math.random() * 18 + 2], i * 3);
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({ color: 0xd9b98a, size: 0.035, transparent: true, opacity: 0.55 });
-  const dust = new THREE.Points(dustGeo, dustMat);
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: WHITE, size: 0.025, transparent: true, opacity: 0.35 }));
   scene.add(dust);
+
+  // Hub labels are HTML, projected from 3D each frame, so they stay crisp at any resolution.
+  const labelBox = document.createElement("div");
+  labelBox.className = "graph-labels";
+  labelBox.setAttribute("aria-hidden", "true");
+  labelBox.innerHTML = HUBS.map((h) => `<span>${h}</span>`).join("");
+  document.body.append(labelBox);
+  const labels = [...labelBox.children];
 
   const cur = { ...POSES.top };
   let narrow = false, lastOpacity = "";
@@ -150,7 +171,7 @@ if (renderer) {
     camera.updateProjectionMatrix();
   }
 
-  const tmp = new THREE.Color();
+  const v = new THREE.Vector3();
   const clock = new THREE.Clock();
   function frame(snap) {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -160,48 +181,51 @@ if (renderer) {
     const goal = targetPose(), ease = snap ? 1 : 1 - Math.pow(0.02, dt);
     for (const k in cur) cur[k] += (goal[k] - cur[k]) * ease;
 
-    // Narrow screens: keep the team centred and up top, behind the text, and quieter.
+    // Narrow screens: keep the graph centred and up top, behind the text, and quieter.
     team.position.set(narrow ? 0 : cur.x, narrow ? cur.y + 2.2 : cur.y, narrow ? cur.z - 3 : cur.z);
     team.scale.setScalar(cur.s * (narrow ? 0.8 : 1));
     const op = (cur.o * (narrow ? NARROW_DIM : 1)).toFixed(2);
-    if (op !== lastOpacity) canvas.style.opacity = lastOpacity = op;
+    if (op !== lastOpacity) { canvas.style.opacity = labelBox.style.opacity = lastOpacity = op; }
 
-    tmp.copy(AMBER).lerp(BLUE, cur.b);
-    coreMat.color.copy(tmp); shellMat.color.copy(tmp); linkMat.color.copy(tmp); glow.color.copy(tmp);
-    coreMat.emissive.copy(EMBER).lerp(DEEP, cur.b);
-    packets.forEach((p, i) => { if (i % 2 === 0) p.m.material.color.copy(tmp); });
-    ringMat.opacity = cur.ring;
-    ring.scale.setScalar(0.6 + cur.ring * 0.4);
-    ring.rotation.set(Math.PI / 2.4 + Math.sin(t * 0.6) * 0.15, t * 0.4, 0);
+    // Ease the morph so nodes travel in an arc, not a straight line, between layouts.
+    const m = cur.b * cur.b * (3 - 2 * cur.b);
+    for (let i = 0; i < N; i++) {
+      v.lerpVectors(sphere[i], clusters[i], m);
+      v.y += Math.sin(t * 0.8 + i) * 0.03;
+      nodePos.set([v.x, v.y, v.z], i * 3);
+    }
+    nodeGeo.attributes.position.needsUpdate = true;
+    hubGeo.attributes.position.needsUpdate = true;
+    edgeList.forEach(([a, b], i) => edgePos.set([nodePos[a * 3], nodePos[a * 3 + 1], nodePos[a * 3 + 2], nodePos[b * 3], nodePos[b * 3 + 1], nodePos[b * 3 + 2]], i * 6));
+    edgeGeo.attributes.position.needsUpdate = true;
+    linkGeo.attributes.position.needsUpdate = true;
+    // Sphere links stretch across the page once nodes cluster, so they fade as the hub links take over.
+    edgeMat.opacity = (0.1 + cur.ring * 0.08) * (1 - 0.8 * m);
+    linkMat.opacity = m * 0.35;
+    hubMat.size = 0.14 + cur.ring * 0.06;
+
+    packets.forEach((p, i) => {
+      p.t += p.speed * dt;
+      if (p.t > 1) { p.t = 0; p.e = Math.floor(Math.random() * edgeList.length); }
+      const o = p.e * 6;
+      packetPos.set([0, 1, 2].map((k) => edgePos[o + k] + (edgePos[o + 3 + k] - edgePos[o + k]) * p.t), i * 3);
+    });
+    packetGeo.attributes.position.needsUpdate = true;
 
     const scrollTurn = scrollY / innerHeight;
-    team.rotation.y = t * 0.08 + pointer.x * 0.35 + scrollTurn * 0.6;
-    team.rotation.x = pointer.y * 0.2 + Math.sin(scrollTurn) * 0.15;
-    core.rotation.set(t * 0.15, t * 0.22, 0);
-    shell.rotation.set(-t * 0.1, t * 0.05, 0);
-    coreMat.emissiveIntensity = 0.5 + Math.sin(t * 2) * 0.12;
-    // Dust drifts up as you scroll down, so the page feels like a descent through space.
+    team.rotation.y = t * 0.06 + pointer.x * 0.35 + scrollTurn * 0.5;
+    team.rotation.x = pointer.y * 0.2 + Math.sin(scrollTurn) * 0.12 + 0.18;
     dust.position.y = scrollTurn * 1.6;
-    dust.rotation.y = t * 0.01;
-
-    team.updateMatrixWorld();
-    const inv = team.matrixWorld.clone().invert();
-    workers.forEach((w, i) => {
-      w.angle += w.speed * dt;
-      w.mesh.position.set(Math.cos(w.angle) * w.radius, Math.sin(w.angle) * w.radius, 0);
-      w.mesh.rotation.y += dt;
-      w.mesh.getWorldPosition(w.world).applyMatrix4(inv);
-      linkPos.set([0, 0, 0, w.world.x, w.world.y, w.world.z], i * 6);
-    });
-    linkGeo.attributes.position.needsUpdate = true;
-
-    packets.forEach((p) => {
-      p.t += p.speed * dt;
-      if (p.t > 1) { p.t = 0; p.w = Math.floor(Math.random() * workers.length); p.out = !p.out; }
-      p.m.position.copy(workers[p.w].world).multiplyScalar(p.out ? p.t : 1 - p.t);
-    });
 
     renderer.render(scene, camera);
+
+    team.updateMatrixWorld();
+    labels.forEach((el, h) => {
+      v.set(nodePos[h * 3], nodePos[h * 3 + 1], nodePos[h * 3 + 2]).applyMatrix4(team.matrixWorld).project(camera);
+      const show = !narrow && v.z < 1 && cur.b > 0.35;
+      el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(0)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(0)}px)`;
+      el.style.opacity = show ? Math.min(1, (cur.b - 0.35) * 3).toFixed(2) : "0";
+    });
   }
 
   resize();
