@@ -40,8 +40,8 @@ def check(path):
     if fm.get("tags") and not fm["tags"].startswith("["):
         problems.append("tags must be a list like [AI, Security]")
     yt, ig = fm.get("youtube_id"), fm.get("instagram")
-    if not yt and not ig:
-        problems.append("needs youtube_id or instagram")
+    if not yt and not ig and not fm.get("image"):
+        problems.append("a post without youtube_id or instagram needs image: for cards and search")
     if yt and not YT_ID.match(yt):
         problems.append(f"youtube_id {yt!r} is not an 11-character video id")
     if ig and not IG_URL.match(ig):

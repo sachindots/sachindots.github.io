@@ -16,6 +16,8 @@ much as the embed.
 | `youtube.com/shorts/ID`, `youtu.be/ID`, `youtube.com/watch?v=ID` | `youtube_id: ID` (11 characters) |
 | `instagram.com/reel/CODE/...` or `instagram.com/p/CODE/...` | `instagram: https://www.instagram.com/reel/CODE/` (drop query strings) |
 
+If the reel isn't live yet, leave both out and set `image:`; the post links to the Instagram profile until you add the link.
+
 If the user gave both links for the same video, set both. The YouTube embed wins
 on the page, and Instagram stays in the front matter.
 
