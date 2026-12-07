@@ -37,6 +37,8 @@ giscus:
   category_id: "DIC_kwDOVfPYCM4DMj9P"
 
 permalink: /blog/:title/
+# Posts are dated to their reel's air time, which can be ahead of today; show them anyway.
+future: true
 markdown: kramdown
 kramdown:
   input: GFM
