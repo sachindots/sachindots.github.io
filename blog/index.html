@@ -1,16 +1,32 @@
 ---
 layout: default
 title: Blog
-description: Write-ups of Sachin Selvaraju's Instagram reels and YouTube Shorts on AI agents, security and building software, with the code and commands from each video.
+description: Sachin Selvaraju's build logs, DotKIOS reel write-ups and AI news worth your time, with the code, diagrams, sources and links behind each one.
 body_class: blog
 ---
 <div class="wrap">
   <header class="page-head">
-    <p class="kicker">Blog</p>
-    <h1>Notes from the videos</h1>
-    <p class="lede">Each short video I post gets a written version here, with the code, commands and links from the video. <a href="{{ '/feed.xml' | relative_url }}">Follow by RSS</a>.</p>
+    <p class="kicker">Blog · DotKIOS</p>
+    <h1 class="split">Builds, breakdowns and <em>the week in AI</em>.</h1>
+    <p class="lede">How I built each of my projects, with diagrams and real numbers. Plus the written version of every DotKIOS reel, with its sources, code and links. <a href="{{ '/feed.xml' | relative_url }}">Follow by RSS</a>.</p>
   </header>
+</div>
 
+{% if site.posts.size > 2 %}
+{% assign ring = site.posts | slice: 0, 8 %}{% comment %}A ring needs about 8 cards to read as a ring; repeat posts until it has them.{% endcomment %}{% for k in (1..3) %}{% if ring.size < 8 %}{% assign ring = ring | concat: ring %}{% endif %}{% endfor %}{% assign ring = ring | slice: 0, 8 %}
+<div class="ring-stage" aria-hidden="true">
+  <div class="ring" style="--n:{{ ring.size }}">
+    {% for post in ring %}{% capture thumb %}{% include thumb.html post=post %}{% endcapture %}
+    <a class="ring-card" href="{{ post.url | relative_url }}" tabindex="-1" style="--i:{{ forloop.index0 }}">
+      {% if thumb != "" %}<img src="{{ thumb | strip }}" alt="" loading="lazy" decoding="async" width="480" height="360">{% endif %}
+      <span>{{ post.title }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="wrap">
   {% assign tags = site.tags | sort %}
   {% if tags.size > 0 %}
   <div class="chips" role="group" aria-label="Filter by topic">

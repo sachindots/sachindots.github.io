@@ -1,4 +1,4 @@
-{% comment %}Embeds a post's video. YouTube uses the privacy-enhanced domain; Instagram uses its official embed.{% endcomment %}
+{% comment %}Embeds a post's video. YouTube uses the privacy-enhanced domain; Instagram uses its official embed. Build-log posts show the project's demo video, or its screenshot.{% endcomment %}
 {% if include.post.youtube_id %}
 <div class="video vertical">
   <iframe src="https://www.youtube-nocookie.com/embed/{{ include.post.youtube_id }}?rel=0" title="{{ include.post.title | escape }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
@@ -10,6 +10,14 @@
   </blockquote>
 </div>
 <script async src="https://www.instagram.com/embed.js"></script>
+{% elsif include.post.video %}
+<div class="video wide">
+  <video src="{{ include.post.video | relative_url }}" poster="{{ include.post.image | relative_url }}" controls muted playsinline preload="none" aria-label="{{ include.post.video_alt | default: include.post.title | escape }}"></video>
+</div>
+{% elsif include.post.tags contains "Build log" and include.post.image %}
+<figure class="video wide">
+  <img src="{{ include.post.image | relative_url }}" alt="{{ include.post.image_alt | default: include.post.title | escape }}" width="1200" height="750" decoding="async">
+</figure>
 {% elsif site.social.instagram != "" %}
 <p class="post-meta">The video for this post is on Instagram: <a href="https://www.instagram.com/{{ site.social.instagram }}/">@{{ site.social.instagram }}</a>.</p>
 {% endif %}

@@ -61,7 +61,7 @@ defaults:
   - scope: { path: "" }
     values: { image: /assets/img/og.png }
   - scope: { path: "", type: posts }
-    values: { layout: post, jsonld: video-object.html }
+    values: { layout: post, jsonld: video-object.html, body_class: post }
 
 exclude:
   - README.md

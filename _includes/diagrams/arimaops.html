@@ -1,0 +1,35 @@
+<figure class="diagram">
+<svg viewBox="0 0 780 410" role="img" aria-labelledby="arima-dia-t">
+  <title id="arima-dia-t">ArimaOps architecture: you talk to HQ from a browser or phone; HQ runs a lead, workers, a reviewer and a second model, each in its own sandbox; all their internet traffic goes through HQ's allow-list proxy; work lands as GitHub pull requests that only you merge.</title>
+  <rect class="zone" x="452" y="18" width="314" height="262" rx="14"/>
+  <text class="zone-label" x="468" y="40">Sandboxes · one per agent</text>
+
+  <path class="edge blue" d="M160 202 H222"/>
+  <path class="edge" id="arima-p1" d="M392 182 C432 182 470 82 540 76"/>
+  <path class="edge" d="M392 202 C432 202 440 150 470 150"/>
+  <path class="edge" d="M600 100 V126"/>
+  <path class="edge" d="M670 100 C670 112 670 112 670 126"/>
+  <path class="edge" d="M530 174 V196"/>
+  <path class="edge" d="M670 174 V196"/>
+  <path class="edge dash" d="M590 220 H610"/>
+  <path class="edge" id="arima-p2" d="M530 244 C530 310 430 348 392 348"/>
+  <path class="edge dash" d="M600 280 V330"/>
+  <path class="edge dash" d="M598 356 H612"/>
+  <path class="edge blue dash" d="M222 348 C130 348 85 300 85 236"/>
+
+  <circle class="packet" r="4"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#arima-p1"/></animateMotion></circle>
+  <circle class="packet" r="4" style="fill:#f3eee5"><animateMotion dur="3.2s" begin="1s" repeatCount="indefinite"><mpath href="#arima-p2"/></animateMotion></circle>
+
+  <g class="node blue" style="--d:0"><rect x="8" y="168" width="152" height="68" rx="12"/><text x="22" y="196">You</text><text class="sub" x="22" y="216">browser · phone app</text></g>
+  <g class="node hot" style="--d:1"><rect x="222" y="148" width="170" height="108" rx="14"/><text x="240" y="178">HQ server</text><text class="sub" x="240" y="198">Rust · axum · SQLite</text><text class="sub" x="240" y="216">plans · gates · inbox</text><text class="sub" x="240" y="234">key vault · audit log</text></g>
+  <g class="node hot" style="--d:2"><rect x="540" y="52" width="190" height="48" rx="10"/><text x="556" y="82">Lead · plans &amp; assigns</text></g>
+  <g class="node" style="--d:3"><rect x="470" y="126" width="120" height="48" rx="10"/><text x="486" y="155">Worker</text></g>
+  <g class="node" style="--d:4"><rect x="610" y="126" width="130" height="48" rx="10"/><text x="626" y="155">Worker</text></g>
+  <g class="node" style="--d:5"><rect x="470" y="196" width="120" height="48" rx="10"/><text x="486" y="225">Reviewer</text></g>
+  <g class="node blue" style="--d:6"><rect x="610" y="196" width="130" height="48" rx="10"/><text x="626" y="218">Second model</text><text class="sub" x="626" y="234">another maker</text></g>
+  <g class="node" style="--d:7"><rect x="222" y="322" width="170" height="56" rx="12"/><text x="240" y="346">GitHub pull request</text><text class="sub" x="240" y="364">only you merge</text></g>
+  <g class="node" style="--d:8"><rect x="478" y="330" width="120" height="52" rx="10"/><text x="494" y="353">HQ proxy</text><text class="sub" x="494" y="370">allow-list</text></g>
+  <g class="node" style="--d:9"><rect x="612" y="330" width="166" height="52" rx="10"/><text x="626" y="353">Internet</text><text class="sub" x="626" y="370">AI APIs · GitHub · pkgs</text></g>
+</svg>
+<figcaption>Every agent works in its own sandbox. All its traffic leaves through HQ's allow-list proxy, and work only lands as a pull request that you merge.</figcaption>
+</figure>

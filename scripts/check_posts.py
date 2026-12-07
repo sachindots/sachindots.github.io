@@ -42,6 +42,8 @@ def check(path):
     yt, ig = fm.get("youtube_id"), fm.get("instagram")
     if not yt and not ig and not fm.get("image"):
         problems.append("a post without youtube_id or instagram needs image: for cards and search")
+    if fm.get("video", "").startswith("/") and not (ROOT / fm["video"].lstrip("/")).is_file():
+        problems.append(f"video {fm['video']} does not exist")
     if yt and not YT_ID.match(yt):
         problems.append(f"youtube_id {yt!r} is not an 11-character video id")
     if ig and not IG_URL.match(ig):
