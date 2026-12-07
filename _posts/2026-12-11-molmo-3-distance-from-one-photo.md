@@ -1,6 +1,6 @@
 ---
 title: "Molmo 3: a free AI that guesses distance from one photo"
-date: 2026-12-07 15:32:00 +0530
+date: 2026-12-11 19:20:00 +0530
 description: "Ai2's Molmo 3 points at objects in a photo and estimates how far away they are. I ran the 4B model on a 6 GB laptop GPU."
 tags: [Computer vision, Open-source AI]
 series: AI Drop
