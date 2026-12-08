@@ -11,43 +11,91 @@ title: Sachin Selvaraju
 {% feed_meta %}
 {% include person.html %}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script>/* the intro is all motion; reduced-motion visitors go straight to the projects, which honour the setting */ if (matchMedia("(prefers-reduced-motion: reduce)").matches) location.replace("/site/");</script>
-<link rel="stylesheet" href="/intros/shared/frame.css">
-<link rel="stylesheet" href="glimpse.css">
+<link rel="stylesheet" href="/home.css">
 </head>
 <body>
-<main class="stage">
-  <header class="frame-top">
-    <a class="brand" href="/"><svg viewBox="0 0 88 80" aria-hidden="true"><path d="M8 16L36 40L8 64L18 74L54 40L18 6Z"/><path d="M52 62H84V74H52Z"/></svg><span>sachinselvaraju.tech</span></a>
-    <nav class="switch is-solo" aria-label="Elsewhere"><a href="/blog/">blog</a> <a href="https://github.com/sachindots" rel="me">github</a></nav>
-  </header>
+<a class="skip" href="#main">Skip to content</a>
 
-  <section class="hero" aria-labelledby="hero-name">
-    <p class="hero-hi">Hi, I'm</p>
-    <h1 id="hero-name">Sachin Selvaraju</h1>
-    <p class="hero-role">Software engineer · AI agents, backend &amp; security</p>
-    <p class="hero-copy">I build AI agent systems, Python and Rust backends, and machine-learning security tools, from idea to shipped product. Based in Bengaluru, India.</p>
-    <div class="hero-cta">
-      <a class="primary" href="/site/">See my projects</a>
-      <a href="/resume.pdf">Resume (PDF)</a>
-      <a href="mailto:sachinselvarajuofficial@gmail.com">Email me</a>
+<header class="navbar">
+  <a class="brand" href="/" aria-label="Sachin Selvaraju, home">
+    <svg class="logo" viewBox="0 0 88 80" aria-hidden="true"><path d="M8 16L36 40L8 64L18 74L54 40L18 6Z"/><path d="M52 62H84V74H52Z"/></svg>
+    <span>sachinselvaraju.tech</span>
+  </a>
+  <nav class="links" aria-label="Main">
+    <a href="#projects">Projects</a>
+    <a href="/blog/">Blog</a>
+    <a href="https://github.com/sachindots" rel="me">GitHub</a>
+  </nav>
+  <a class="btn primary" href="/resume.pdf">Resume</a>
+</header>
+
+<main id="main" class="main">
+  <div class="top">
+    <section class="intro" aria-labelledby="who">
+      <p class="eyebrow"><span class="dot green"></span>Open to roles · Bengaluru, India</p>
+      <h1 id="who">Sachin Selvaraju</h1>
+      <p class="role">Software engineer · AI agents, backend &amp; security</p>
+      <p class="lede">I build AI agent systems, Python and Rust backends, and machine-learning security tools, from idea to shipped product.</p>
+      <div class="actions">
+        <a class="btn primary" href="#projects">See projects</a>
+        <a class="btn" href="/resume.pdf">Resume (PDF)</a>
+        <a class="btn" href="mailto:sachinselvarajuofficial@gmail.com">Email me</a>
+      </div>
+    </section>
+
+    <div class="deck" aria-hidden="true">
+      {%- for p in site.data.work limit: 3 %}
+      <img src="{{ p.shot }}" alt="" width="600" height="375">
+      {%- endfor %}
     </div>
-    <p class="hero-now">Now building <a href="https://arimaops.tech/">ArimaOps</a>: a team of AI agents on your own machine, with you as the approver.</p>
-  </section>
-  <canvas class="wall" aria-hidden="true"></canvas>
-  <div class="glass kb-glass" aria-hidden="true"></div>
-  <canvas class="machine" aria-hidden="true"></canvas>
-  <canvas class="tile" aria-hidden="true"></canvas>
-  <p class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="path"></span><span class="pos"></span></p>
-  <p class="cmdline" aria-hidden="true"><span class="cmd"></span><span class="showcmd"></span></p>
-  <p class="status pane-status" aria-hidden="true"><span class="mode">NORMAL</span><span class="path"></span><span class="pos"></span></p>
-  <p class="cmdline pane-cmd" aria-hidden="true"><span class="cmd"></span><span class="showcmd"></span></p>
+  </div>
 
-  <a class="enter" href="/site/" aria-label="Enter">enter ↩</a>
-  <button class="theme-key" type="button" aria-label="Change theme"><span class="command-glyph" aria-hidden="true"></span>:theme</button>
-  <p class="note" aria-hidden="true">// ai agent teams, malware detection, open source.</p>
-  <nav class="sources sr-only" aria-label="Code shown on this page"></nav>
+  <section class="work" id="projects" aria-labelledby="proj">
+    <div class="work-head"><h2 id="proj">Projects</h2><a href="/site/">Open the interactive view →</a></div>
+    <div class="reels">
+    {%- for p in site.data.work %}
+      <a class="reel" href="/site/#{{ p.id }}">
+        <span class="reel-media"><img src="{{ p.shot }}" alt="{{ p.title }} screenshot" loading="lazy" decoding="async" width="600" height="375"><span class="tag {{ p.intent }}">{{ p.tag }}</span></span>
+        <span class="reel-body"><span class="reel-title">{{ p.title }}</span><span class="reel-what">{{ p.what }}</span></span>
+        <span class="glare"></span>
+      </a>
+    {%- endfor %}
+    </div>
+  </section>
+
+  <section class="contact" id="contact" aria-labelledby="ct">
+    <h2 id="ct">Hiring for AI, backend or security work?</h2>
+    <div class="actions">
+      <a class="btn primary" href="mailto:sachinselvarajuofficial@gmail.com">sachinselvarajuofficial@gmail.com</a>
+      <a class="btn" href="https://www.linkedin.com/in/sachinselvaraju/" rel="me">LinkedIn</a>
+    </div>
+  </section>
 </main>
-<script type="module" src="glimpse.js"></script>
+
+<footer class="foot">
+  <span>© {{ site.time | date: "%Y" }} Sachin Selvaraju</span>
+  <a href="/blog/">Blog</a>
+  <a href="https://www.instagram.com/sachin.dots/" rel="me">DotKIOS</a>
+  <a href="/feed.xml">RSS</a>
+</footer>
+
+<script>
+/* Project cards, like the blog's reels: each swings in rotated and settles flat, then tilts toward the pointer. */
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.documentElement.classList.add("anim");
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".reel").forEach((card, i) => { card.style.transitionDelay = (i % 4) * 90 + "ms"; io.observe(card); });
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) document.querySelectorAll(".reel").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      card.style.transitionDelay = "0ms";
+      card.style.transform = `perspective(1100px) rotateX(${((0.5 - y) * 9).toFixed(2)}deg) rotateY(${((x - 0.5) * 11).toFixed(2)}deg) translateZ(10px)`;
+      card.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
+      card.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
+    });
+    card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+  });
+}
+</script>
 </body>
 </html>
