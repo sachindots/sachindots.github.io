@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace">
+<rect width="900" height="600" rx="10" fill="#050506"/>
+<rect width="900" height="34" rx="10" fill="#0d0e10"/><rect y="24" width="900" height="10" fill="#0d0e10"/>
+<circle cx="20" cy="17" r="5" fill="#3a3d42"/><circle cx="36" cy="17" r="5" fill="#3a3d42"/><circle cx="52" cy="17" r="5" fill="#3a3d42"/>
+<text x="74" y="21" fill="#8a8f96" font-size="12">sachin@dev: ~/exposecheck</text>
+<text x="22" y="64" fill="#f4f4f2" font-size="13" xml:space="preserve">$ ./exposecheck</text>
+<text x="22" y="85" fill="#4fc3ff" font-size="13" xml:space="preserve">Listeners</text>
+<text x="22" y="106" fill="#c3c7cc" font-size="13" xml:space="preserve">  public</text>
+<text x="22" y="127" fill="#c3c7cc" font-size="13" xml:space="preserve">    tcp  0.0.0.0:6333</text>
+<text x="22" y="148" fill="#c3c7cc" font-size="13" xml:space="preserve">    tcp  [::]:6333</text>
+<text x="22" y="169" fill="#c3c7cc" font-size="13" xml:space="preserve">    tcp  [::]:8000                gohttpserver (pid 1932)</text>
+<text x="22" y="190" fill="#c3c7cc" font-size="13" xml:space="preserve">  local</text>
+<text x="22" y="211" fill="#5c6066" font-size="13" xml:space="preserve">    tcp  127.0.0.1:6379</text>
+<text x="22" y="232" fill="#5c6066" font-size="13" xml:space="preserve">    tcp  127.0.0.1:8123</text>
+<text x="22" y="274" fill="#4fc3ff" font-size="13" xml:space="preserve">Findings (4)</text>
+<text x="22" y="295" fill="#ff6b6b" font-size="13" xml:space="preserve">  [docker] tcp 0.0.0.0:6333: container demo-db publishes port</text>
+<text x="22" y="316" fill="#ff6b6b" font-size="13" xml:space="preserve">  6333/tcp on all interfaces; Docker bypasses ufw</text>
+<text x="22" y="337" fill="#f4f4f2" font-size="13" xml:space="preserve">    fix: publish with -p 127.0.0.1:6333:6333, or filter</text>
+<text x="22" y="358" fill="#f4f4f2" font-size="13" xml:space="preserve">    in the DOCKER-USER chain</text>
+<text x="22" y="400" fill="#4fc3ff" font-size="13" xml:space="preserve">Notes</text>
+<text x="22" y="421" fill="#5c6066" font-size="13" xml:space="preserve">  process names need root: run with sudo to see them</text>
+<text x="22" y="463" fill="#f4f4f2" font-size="13" xml:space="preserve">$ echo $?</text>
+<text x="22" y="484" fill="#4fc3ff" font-size="13" xml:space="preserve">1</text>
+</svg>

@@ -1,0 +1,246 @@
+{
+  "identity": {
+    "name": "Sachin Selvaraju",
+    "barTitle": "SACHIN SELVARAJU",
+    "terminalUser": "sachin",
+    "domain": "sachinselvaraju.tech",
+    "tagline": "ai agent teams, malware detection, open source.",
+    "github": "sachindots",
+    "storagePrefix": "sachindots"
+  },
+  "about": {
+    "bio": "I build software that runs teams of AI agents, catches malware, and ships. Python and Rust backends, AI systems and security. Building ArimaOps, and sharing what I learn as DotKIOS.",
+    "extra": "Bengaluru, India · Knowledge is OpenSource"
+  },
+  "links": [
+    {
+      "label": "Email",
+      "url": "mailto:sachinselvarajuofficial@gmail.com"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/sachindots"
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/sachinselvaraju/"
+    },
+    {
+      "label": "DotKIOS",
+      "url": "https://www.instagram.com/sachin.dots/"
+    },
+    {
+      "label": "Blog",
+      "url": "https://sachinselvaraju.tech/blog/"
+    },
+    {
+      "label": "Resume",
+      "url": "https://sachinselvaraju.tech/resume.pdf"
+    }
+  ],
+  "work": [],
+  "projects": [
+    {
+      "name": "ArimaOps",
+      "tag": "AI agents · Rust",
+      "desc": "A team of AI agents on your own machine, with you as the approver.",
+      "long": "A lead agent plans the work and hands out tasks. Each worker builds in its own sandbox and opens a pull request. A reviewer and a second model from another maker check each other, and gates decide when a task is really done. HQ is a single Rust binary: 3 MiB at idle and 37.8k requests a second. It never merges or sends anything for you.",
+      "githubRepo": "sachindots/arimaops",
+      "shots": [
+        {
+          "file": "shots/arimaops-tour.webp",
+          "video": "https://arimaops.tech/assets/video/tour.mp4",
+          "duration": 89.8,
+          "name": "90-second tour"
+        },
+        {
+          "file": "shots/arimaops-dev.webp",
+          "video": "https://arimaops.tech/assets/video/demo.mp4",
+          "duration": 40.2,
+          "name": "dev team demo"
+        },
+        {
+          "file": "shots/arimaops-red.webp",
+          "video": "https://arimaops.tech/assets/video/demo-red.mp4",
+          "duration": 29.6,
+          "name": "red team demo"
+        }
+      ],
+      "stack": [
+        "Rust",
+        "React",
+        "SQLite",
+        "Docker"
+      ],
+      "url": "https://arimaops.tech",
+      "links": [
+        {
+          "label": "Build log",
+          "url": "https://sachinselvaraju.tech/blog/building-arimaops-ai-agent-team/"
+        }
+      ]
+    },
+    {
+      "name": "MalBro",
+      "tag": "Security · ML",
+      "desc": "Catches 98% of malware at a 1% false-alarm rate, fully offline.",
+      "long": "Fuses a static LightGBM model on 2,568 EMBER2024 features with a behaviour model that watches the file run inside a CPU emulator (Speakeasy for Windows, Qiling for Linux). An out-of-fold logistic stacker combines them without leakage: 0.997 ROC-AUC on 1,701 labelled programs.",
+      "githubRepo": "sachindots/MalwareDetectorAI",
+      "shots": [
+        "shots/malbro.webp"
+      ],
+      "stack": [
+        "Python",
+        "LightGBM",
+        "scikit-learn",
+        "PySide6"
+      ],
+      "url": "https://github.com/sachindots/MalwareDetectorAI",
+      "links": [
+        {
+          "label": "Build log",
+          "url": "https://sachinselvaraju.tech/blog/malbro-hybrid-malware-detector/"
+        }
+      ]
+    },
+    {
+      "name": "ID Linux",
+      "tag": "Desktop · Electron",
+      "desc": "A Linux download manager that splits one file across Wi-Fi and USB tethering.",
+      "long": "Captures downloads from Chrome, Brave and Firefox, picks a video quality, and resumes broken transfers. Combines two networks for one large download. Packaged as a .deb for Debian and Ubuntu.",
+      "githubRepo": "sachindots/IDLinux",
+      "shots": [
+        {
+          "file": "shots/idlinux.webp",
+          "video": "shots/idlinux-demo.mp4",
+          "duration": 14.0,
+          "name": "desktop demo"
+        }
+      ],
+      "stack": [
+        "TypeScript",
+        "Electron",
+        "React",
+        "FFmpeg"
+      ],
+      "url": "https://github.com/sachindots/IDLinux"
+    },
+    {
+      "name": "RoleFit",
+      "tag": "Web app · React",
+      "desc": "A private resume builder that scores a resume against a job description.",
+      "long": "Runs entirely in the browser: ATS checks, deterministic keyword matching and optional AI rewrites that refuse to invent numbers. Built from a spec by a six-agent ArimaOps team: 6 merged pull requests and 202 tests.",
+      "githubRepo": "sachindots/rolefit",
+      "shots": [
+        "shots/rolefit.webp"
+      ],
+      "stack": [
+        "TypeScript",
+        "React",
+        "Vite",
+        "Vitest"
+      ],
+      "url": "https://sachinselvaraju.tech/rolefit/"
+    },
+    {
+      "name": "Neural WAF",
+      "tag": "Security · Deep learning",
+      "desc": "A web firewall that reads HTTP requests character by character.",
+      "long": "A character-level TextCNN flags SQL injection, XSS, path traversal and command injection without signatures. Parallel 3/5/7-width convolutions make detection position-independent, served behind a Flask gateway with a live dashboard.",
+      "githubRepo": "sachindots/DeepLearningFirewall",
+      "shots": [
+        "shots/neural-waf.svg"
+      ],
+      "stack": [
+        "Python",
+        "TensorFlow",
+        "Flask"
+      ],
+      "url": "https://github.com/sachindots/DeepLearningFirewall"
+    },
+    {
+      "name": "HuntAI",
+      "tag": "Security · LLM agents",
+      "desc": "AI recon for authorised red-team work. A human approves every step.",
+      "long": "The model proposes the next scan and the operator approves it. Tool output becomes typed records, findings map to MITRE ATT&CK and CVEs, and a scope guard plus an append-only audit log keep it inside the lines.",
+      "githubRepo": "sachindots/HuntAI",
+      "shots": [
+        "shots/huntai.svg"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "Ollama",
+        "Docker"
+      ],
+      "url": "https://github.com/sachindots/HuntAI"
+    },
+    {
+      "name": "exposecheck",
+      "tag": "Security · Go",
+      "desc": "See what your Linux machine exposes to the network.",
+      "long": "Reads listening sockets straight from /proc/net, checks host firewall rules, and inspects Docker port mappings, which bypass ufw. Lists each exposure with a fix, and exits with status 1 when it finds one, so it works in CI.",
+      "githubRepo": "sachindots/exposecheck",
+      "shots": [
+        "site/shots/exposecheck.svg"
+      ],
+      "stack": [
+        "Go",
+        "Linux",
+        "Docker"
+      ],
+      "url": "https://github.com/sachindots/exposecheck",
+      "more": true
+    },
+    {
+      "name": "pipewell",
+      "tag": "Data · DuckDB",
+      "desc": "A small, real ELT pipeline on open weather data.",
+      "long": "Extracts hourly observations from the free Open-Meteo API, loads them into DuckDB, transforms them with SQL into analysis-ready tables, checks data quality, and publishes a static HTML report. In progress.",
+      "githubRepo": "sachindots/pipewell",
+      "shots": [
+        "site/shots/pipewell.svg"
+      ],
+      "stack": [
+        "Python",
+        "DuckDB",
+        "SQL"
+      ],
+      "url": "https://github.com/sachindots/pipewell",
+      "more": true
+    }
+  ],
+  "talks": [],
+  "wallRepos": [
+    [
+      "sachindots/arimaops",
+      2
+    ],
+    [
+      "sachindots/MalwareDetectorAI",
+      2
+    ],
+    [
+      "sachindots/DeepLearningFirewall",
+      1
+    ],
+    [
+      "sachindots/HuntAI",
+      1
+    ]
+  ],
+  "siteStack": [
+    {
+      "name": "Vanilla JS",
+      "via": "zero-build frontend"
+    },
+    {
+      "name": "Jekyll",
+      "via": "blog"
+    },
+    {
+      "name": "GitHub Pages",
+      "via": "hosting"
+    }
+  ]
+}
