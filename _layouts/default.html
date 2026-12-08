@@ -6,10 +6,8 @@
 <meta name="theme-color" content="#050506">
 {% seo %}
 {% feed_meta %}
-<link rel="icon" href="{{ '/assets/img/favicon.svg' | relative_url }}" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/IBMPlexMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
 {% if page.jsonld %}{% include {{ page.jsonld }} %}{% endif %}
 </head>
@@ -18,20 +16,17 @@
 
 <nav class="bar" aria-label="Main">
   <div class="wrap">
-    <a class="mark" href="{{ '/' | relative_url }}" aria-label="Home">sachin<span>.</span>dots</a>
+    <a class="mark" href="{{ '/' | relative_url }}"><svg viewBox="0 0 88 80" aria-hidden="true"><path d="M8 16L36 40L8 64L18 74L54 40L18 6Z"/><path d="M52 62H84V74H52Z"/></svg>sachinselvaraju.tech</a>
     <div class="links">
-      <a href="{{ '/#arimaops' | relative_url }}">ArimaOps</a>
-      <a href="{{ '/#dotkios' | relative_url }}">DotKIOS</a>
-      <a href="{{ '/#work' | relative_url }}">Work</a>
-      <a href="{{ '/blog/' | relative_url }}"{% if page.url contains '/blog/' %} aria-current="page"{% endif %}>Blog</a>
-      <a href="{{ '/#about' | relative_url }}">About</a>
+      <a href="{{ '/site/' | relative_url }}">projects</a>
+      <a href="{{ '/blog/' | relative_url }}"{% if page.url contains '/blog/' %} aria-current="page"{% endif %}>blog</a>
+      <a href="{{ '/resume.pdf' | relative_url }}">resume</a>
+      <a href="https://github.com/{{ site.social.github }}" rel="me">github</a>
     </div>
-    <a class="btn small" href="{{ '/resume.pdf' | relative_url }}">Resume</a>
   </div>
 </nav>
 
 <main id="main">
-<canvas id="scene" aria-hidden="true"></canvas>
 <div class="read-progress" aria-hidden="true"></div>
 {{ content }}
 </main>
@@ -39,8 +34,8 @@
 <footer class="foot">
   <div class="wrap">
     <div>
-      <p class="mark">sachin<span>.</span>dots</p>
-      <p class="muted">Building <a href="https://arimaops.tech/">ArimaOps</a>. Sharing what I learn as <a href="{{ '/#dotkios' | relative_url }}">DotKIOS</a>.</p>
+      <p class="mark">sachinselvaraju.tech</p>
+      <p class="muted">Building <a href="https://arimaops.tech/">ArimaOps</a>. Sharing what I learn as <a href="https://www.instagram.com/{{ site.social.instagram }}/">DotKIOS</a>.</p>
     </div>
     <nav aria-label="Elsewhere">
       {% include social.html %}
@@ -50,12 +45,5 @@
 </footer>
 
 <script src="{{ '/assets/js/app.js' | relative_url }}" defer></script>
-{% unless page.no3d %}<script>
-  // The 3D world is decoration: fetch it only after the page has loaded and the browser is idle.
-  addEventListener("load", () => {
-    const go = () => { const s = document.createElement("script"); s.type = "module"; s.src = "{{ '/assets/js/hero3d.js' | relative_url }}"; document.body.append(s); };
-    "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 300);
-  });
-</script>{% endunless %}
 </body>
 </html>
