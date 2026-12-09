@@ -1,0 +1,37 @@
+<figure class="diagram">
+<svg viewBox="0 0 780 410" role="img" aria-labelledby="findot-dia-t">
+  <title id="findot-dia-t">FinDot architecture: broker CSV or Excel exports and live NSE feeds flow into FastAPI and SQLite; four engines compute quant risk, trade forensics, AI chart coaching, and 18 finance chapters; private real portfolios stay local while a synthetic starter snapshot builds cleanly to GitHub Pages.</title>
+  <rect class="zone" x="444" y="20" width="322" height="248" rx="14"/>
+  <text class="zone-label" x="460" y="42">Analytics &amp; learning engines</text>
+
+  <path class="edge blue" id="findot-p1" d="M174 114 C205 114 210 176 234 176"/>
+  <path class="edge" d="M174 234 C205 234 210 200 234 200"/>
+
+  <path class="edge" d="M406 164 C432 164 446 92 468 92"/>
+  <path class="edge" d="M406 184 C432 184 446 154 468 154"/>
+  <path class="edge blue" d="M406 204 C432 204 446 216 468 216"/>
+  <path class="edge" d="M608 118 V128"/>
+  <path class="edge" d="M686 118 V128"/>
+
+  <path class="edge" id="findot-p2" d="M300 248 C300 302 250 326 218 326"/>
+  <path class="edge dash" d="M350 248 C350 302 420 326 468 326"/>
+
+  <circle class="packet" r="4"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#findot-p1"/></animateMotion></circle>
+  <circle class="packet" r="4" style="fill:#f3eee5"><animateMotion dur="3.0s" begin="0.9s" repeatCount="indefinite"><mpath href="#findot-p2"/></animateMotion></circle>
+
+  <g class="node blue" style="--d:0"><rect x="10" y="78" width="164" height="72" rx="12"/><text x="24" y="106">Broker exports</text><text class="sub" x="24" y="126">Zerodha · Groww · IIFL</text><text class="sub" x="24" y="142">Upstox · Angel One</text></g>
+  <g class="node" style="--d:1"><rect x="10" y="198" width="164" height="72" rx="12"/><text x="24" y="226">Live NSE feeds</text><text class="sub" x="24" y="246">yfinance .NS · ^NSEI</text><text class="sub" x="24" y="262">optional IIFL XTS</text></g>
+
+  <g class="node hot" style="--d:2"><rect x="234" y="138" width="172" height="110" rx="14"/><text x="250" y="168">FastAPI + SQLite</text><text class="sub" x="250" y="188">multi-broker parser</text><text class="sub" x="250" y="206">owner-scoped DB</text><text class="sub" x="250" y="224">1Y closes · AI cache</text></g>
+
+  <g class="node" style="--d:3"><rect x="468" y="64" width="136" height="54" rx="10"/><text x="482" y="88">Quant risk lab</text><text class="sub" x="482" y="106">Sharpe · VaR · Corr</text></g>
+  <g class="node" style="--d:4"><rect x="616" y="64" width="136" height="54" rx="10"/><text x="630" y="88">Trade forensics</text><text class="sub" x="630" y="106">Disposition · STCG</text></g>
+  <g class="node blue" style="--d:5"><rect x="468" y="134" width="136" height="54" rx="10"/><text x="482" y="158">AI graph coach</text><text class="sub" x="482" y="176">NIM · Gemini · rules</text></g>
+  <g class="node hot" style="--d:6"><rect x="616" y="134" width="136" height="54" rx="10"/><text x="630" y="158">Finance academy</text><text class="sub" x="630" y="176">6 modules · 18 ch</text></g>
+  <g class="node" style="--d:7"><rect x="468" y="200" width="284" height="50" rx="10"/><text x="484" y="223">What-If rebalancing sandbox</text><text class="sub" x="484" y="239">drop laggards · rotate to NIFTY · live Sharpe delta</text></g>
+
+  <g class="node" style="--d:8"><rect x="34" y="298" width="184" height="62" rx="12"/><text x="50" y="324">Local private app</text><text class="sub" x="50" y="344">real holdings · never pushed</text></g>
+  <g class="node blue" style="--d:9"><rect x="468" y="298" width="284" height="62" rx="12"/><text x="484" y="324">Public GitHub Pages demo</text><text class="sub" x="484" y="344">synthetic starter JSON · localStorage</text></g>
+</svg>
+<figcaption>Private CSVs stay inside the local SQLite database. A separate synthetic snapshot powers the static GitHub Pages showcase with zero personal holdings exposed.</figcaption>
+</figure>
