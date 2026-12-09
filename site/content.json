@@ -256,6 +256,58 @@
    ]
   },
   {
+   "repo": "findot",
+   "url": "https://sachinselvaraju.tech/FinDot/",
+   "description": "Live NSE portfolio risk analytics, trade forensics, and an 18-chapter finance course.",
+   "title": "FinDot",
+   "long": "Turns Indian broker CSV and Excel exports (Zerodha, Groww, Upstox, Angel One, IIFL) into live NSE portfolio analytics. Computes 1-year Sharpe, Beta, Alpha, 95% VaR, correlation clusters, disposition bias, STCG tax-loss harvesting, per-graph AI coaching, and ships a 6-module self-study finance course.",
+   "tag": "Finance · Python",
+   "stars": 0,
+   "language": "Python",
+   "pushed": "2026-12-09",
+   "forks": 0,
+   "watchers": 0,
+   "issues": 0,
+   "license": null,
+   "created": "2026-12-09",
+   "branch": "main",
+   "commits": 1,
+   "files": 81,
+   "counts": {},
+   "github": "https://github.com/sachindots/FinDot",
+   "stack": [
+    "Python",
+    "FastAPI",
+    "React",
+    "SQLite"
+   ],
+   "images": [
+    {
+     "file": "shots/findot.webp",
+     "source": "shots/findot.webp",
+     "alt": "FinDot live NSE portfolio dashboard",
+     "xray": false
+    }
+   ],
+   "lines": [
+    "# FinDot",
+    "",
+    "\u0001IMG0\u0001",
+    "",
+    "### Live NSE portfolio risk analytics, trade forensics, and an 18-chapter finance course.",
+    "",
+    "Turns Indian broker CSV and Excel exports (Zerodha, Groww, Upstox, Angel One,",
+    "IIFL) into live NSE portfolio analytics. Computes 1-year Sharpe, Beta, Alpha,",
+    "95% VaR, correlation clusters, disposition bias, STCG tax-loss harvesting,",
+    "per-graph AI coaching, and ships a 6-module self-study finance course.",
+    "",
+    "Built with Python · FastAPI · React · SQLite",
+    "",
+    "[Visit](https://sachinselvaraju.tech/FinDot/)",
+    "[Build log](https://sachinselvaraju.tech/blog/building-findot-nse-portfolio-analytics/)"
+   ]
+  },
+  {
    "repo": "neural-waf",
    "url": "https://github.com/sachindots/DeepLearningFirewall",
    "description": "A web firewall that reads HTTP requests character by character.",
