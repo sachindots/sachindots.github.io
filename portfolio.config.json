@@ -143,6 +143,29 @@
       "url": "https://sachinselvaraju.tech/rolefit/"
     },
     {
+      "name": "FinDot",
+      "tag": "Finance · Python",
+      "desc": "Live NSE portfolio risk analytics, trade forensics, and an 18-chapter finance course.",
+      "long": "Turns Indian broker CSV and Excel exports (Zerodha, Groww, Upstox, Angel One, IIFL) into live NSE portfolio analytics. Computes 1-year Sharpe, Beta, Alpha, 95% VaR, correlation clusters, disposition bias, STCG tax-loss harvesting, per-graph AI coaching, and ships a 6-module self-study finance course.",
+      "githubRepo": "sachindots/FinDot",
+      "shots": [
+        "shots/findot.webp"
+      ],
+      "stack": [
+        "Python",
+        "FastAPI",
+        "React",
+        "SQLite"
+      ],
+      "url": "https://sachinselvaraju.tech/FinDot/",
+      "links": [
+        {
+          "label": "Build log",
+          "url": "https://sachinselvaraju.tech/blog/building-findot-nse-portfolio-analytics/"
+        }
+      ]
+    },
+    {
       "name": "Neural WAF",
       "tag": "Security · Deep learning",
       "desc": "A web firewall that reads HTTP requests character by character.",
