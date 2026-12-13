@@ -81,6 +81,28 @@
       ]
     },
     {
+      "name": "LearnD",
+      "tag": "Web app · Next.js",
+      "desc": "Free interview prep for 9 tech roles: a 391-problem DSA path, 22 courses and AI mock interviews.",
+      "long": "A free, ad-free prep site for software, AI, data, DevOps, security, FDE and GTM roles. A 19-step DSA path with 391 LeetCode-linked problems and step-by-step visualizers, 217 lessons with quizzes across 22 subjects, guides for 32 companies, Python exercises that run in the browser, and a planner built from your interview date. Points and the leaderboard are counted by the database, so nobody can fake them. AI mock interviews and resume review use the learner's own key, which stays in their browser.",
+      "githubRepo": "DotLearnd/dotlearnd.github.io",
+      "shots": [
+        {
+          "file": "shots/learnd.webp",
+          "video": "shots/learnd-showcase.mp4",
+          "duration": 32.5,
+          "name": "32-second showcase"
+        }
+      ],
+      "stack": [
+        "TypeScript",
+        "Next.js",
+        "Supabase",
+        "Pyodide"
+      ],
+      "url": "https://dotlearnd.github.io"
+    },
+    {
       "name": "MalBro",
       "tag": "Security · ML",
       "desc": "Catches 98% of malware at a 1% false-alarm rate, fully offline.",

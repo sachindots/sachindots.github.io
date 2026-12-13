@@ -100,6 +100,64 @@
    ]
   },
   {
+   "repo": "learnd",
+   "url": "https://dotlearnd.github.io",
+   "description": "Free interview prep for 9 tech roles: a 391-problem DSA path, 22 courses and AI mock interviews.",
+   "title": "LearnD",
+   "long": "A free, ad-free prep site for software, AI, data, DevOps, security, FDE and GTM roles. A 19-step DSA path with 391 LeetCode-linked problems and step-by-step visualizers, 217 lessons with quizzes across 22 subjects, guides for 32 companies, Python exercises that run in the browser, and a planner built from your interview date. Points and the leaderboard are counted by the database, so nobody can fake them. AI mock interviews and resume review use the learner's own key, which stays in their browser.",
+   "tag": "Web app · Next.js",
+   "stars": null,
+   "language": "TypeScript",
+   "pushed": "2026-12-12",
+   "forks": null,
+   "watchers": null,
+   "issues": null,
+   "license": null,
+   "created": "2026-12-11",
+   "branch": "main",
+   "commits": 45,
+   "files": 674,
+   "counts": {},
+   "github": "https://github.com/DotLearnd/dotlearnd.github.io",
+   "stack": [
+    "TypeScript",
+    "Next.js",
+    "Supabase",
+    "Pyodide"
+   ],
+   "images": [
+    {
+     "file": "shots/learnd.webp",
+     "source": "shots/learnd-showcase.mp4",
+     "alt": "LearnD 32-second showcase: paths, the DSA visualizer, the daily question and the home dashboard",
+     "xray": false,
+     "label": "32-second showcase",
+     "kind": "film",
+     "video": "shots/learnd-showcase.mp4",
+     "duration": 32.5
+    }
+   ],
+   "lines": [
+    "# LearnD",
+    "",
+    "\u0001IMG0\u0001",
+    "",
+    "### Free interview prep for 9 tech roles: a 391-problem DSA path, 22 courses and AI mock interviews.",
+    "",
+    "A free, ad-free prep site for software, AI, data, DevOps, security, FDE and",
+    "GTM roles. A 19-step DSA path with 391 LeetCode-linked problems and",
+    "step-by-step visualizers, 217 lessons with quizzes across 22 subjects,",
+    "guides for 32 companies, Python exercises that run in the browser, and a",
+    "planner built from your interview date. Points and the leaderboard are",
+    "counted by the database, so nobody can fake them. AI mock interviews and",
+    "resume review use the learner's own key, which stays in their browser.",
+    "",
+    "Built with TypeScript · Next.js · Supabase · Pyodide",
+    "",
+    "[Visit](https://dotlearnd.github.io)"
+   ]
+  },
+  {
    "repo": "malbro",
    "url": "https://github.com/sachindots/MalwareDetectorAI",
    "description": "Catches 98% of malware at a 1% false-alarm rate, fully offline.",
