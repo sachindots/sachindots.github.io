@@ -100,7 +100,13 @@
         "Supabase",
         "Pyodide"
       ],
-      "url": "https://dotlearnd.github.io"
+      "url": "https://dotlearnd.github.io",
+      "links": [
+        {
+          "label": "Build log",
+          "url": "https://sachinselvaraju.tech/blog/building-learnd-free-interview-prep/"
+        }
+      ]
     },
     {
       "name": "MalBro",
