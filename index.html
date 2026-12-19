@@ -6,96 +6,207 @@ title: Sachin Selvaraju
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% seo %}
 {% feed_meta %}
 {% include person.html %}
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/home.css">
 </head>
 <body>
+<canvas id="bg-canvas" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="navbar">
-  <a class="brand" href="/" aria-label="Sachin Selvaraju, home">
-    <svg class="logo" viewBox="0 0 88 80" aria-hidden="true"><path d="M8 16L36 40L8 64L18 74L54 40L18 6Z"/><path d="M52 62H84V74H52Z"/></svg>
-    <span>sachinselvaraju.tech</span>
-  </a>
-  <nav class="links" aria-label="Main">
-    <a href="#projects">Projects</a>
-    <a href="/blog/">Blog</a>
-    <a href="https://github.com/sachindots" rel="me">GitHub</a>
-  </nav>
-  <a class="btn primary" href="/resume.pdf">Resume</a>
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Sachin Selvaraju, home">
+      <svg class="logo" viewBox="0 0 88 80" aria-hidden="true"><path d="M8 16L36 40L8 64L18 74L54 40L18 6Z"/><path d="M52 62H84V74H52Z"/></svg>
+      <span>sachinselvaraju.tech</span>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a class="hide-sm" href="#featured">ArimaOps</a>
+      <a href="#projects">Projects</a>
+      <a class="hide-sm" href="#experience">Experience</a>
+      <a href="/blog/">Blog</a>
+      <a class="hide-sm" href="/site/">OS View</a>
+      <a class="hide-sm" href="https://github.com/sachindots" rel="me">GitHub</a>
+    </nav>
+    <a class="btn sm glow" href="/resume.pdf">Resume</a>
+  </div>
 </header>
 
-<main id="main" class="main">
-  <div class="top">
-    <section class="intro" aria-labelledby="who">
-      <p class="eyebrow"><span class="dot green"></span>Open to roles · Bengaluru, India</p>
-      <h1 id="who">Sachin Selvaraju</h1>
-      <p class="role">Software engineer · AI agents, backend &amp; security</p>
-      <p class="lede">I build AI agent systems, Python and Rust backends, and machine-learning security tools, from idea to shipped product.</p>
-      <div class="actions">
-        <a class="btn primary" href="#projects">See projects</a>
-        <a class="btn" href="/resume.pdf">Resume (PDF)</a>
-        <a class="btn" href="mailto:sachinselvarajuofficial@gmail.com">Email me</a>
+<main id="main">
+  <section class="hero" id="featured">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="status-pill"><span class="beacon"></span>Open to roles · Bengaluru, India</div>
+        <h1>Sachin Selvaraju</h1>
+        <div class="role-line"><span id="role-cycler">Agentic Systems Engineer</span><span class="cursor" aria-hidden="true"></span></div>
+        <p class="lede">Building Rust &amp; Python backends, local-first AI agent environments, and ML security systems — from architecture to shipped product.</p>
+        <div class="actions">
+          <a class="btn primary" href="#projects">Explore systems</a>
+          <a class="btn" href="/resume.pdf">Resume (PDF)</a>
+          <a class="btn" href="/site/">Interactive OS</a>
+        </div>
+        <div class="telemetry">
+          <div class="metric"><b>10+</b><span>shipped systems</span></div>
+          <div class="metric"><b>37.8k/s</b><span>Rust HQ throughput</span></div>
+          <div class="metric"><b>98.0%</b><span>MalBro TPR @ 1%</span></div>
+          <div class="metric"><b>300+</b><span>CTF teams hosted</span></div>
+        </div>
       </div>
-    </section>
 
-    <div class="deck" aria-hidden="true">
-      {%- for p in site.data.work limit: 3 %}
-      <img src="{{ p.shot }}" alt="" width="600" height="375">
-      {%- endfor %}
-    </div>
-  </div>
-
-  <section class="work" id="projects" aria-labelledby="proj">
-    <div class="work-head"><h2 id="proj">Projects</h2><a href="/site/">Open the interactive view →</a></div>
-    <div class="reels">
-    {%- for p in site.data.work %}
-      <a class="reel" href="/site/#{{ p.id }}">
-        <span class="reel-media"><img src="{{ p.shot }}" alt="{{ p.title }} screenshot" loading="lazy" decoding="async" width="600" height="375"><span class="tag {{ p.intent }}">{{ p.tag }}</span></span>
-        <span class="reel-body"><span class="reel-title">{{ p.title }}</span><span class="reel-what">{{ p.what }}</span></span>
-        <span class="glare"></span>
-      </a>
-    {%- endfor %}
+      <article class="showcase" aria-label="Featured project: ArimaOps ADE">
+        <div class="showcase-inner">
+          <div class="showcase-bar">
+            <span class="showcase-tag"><i></i>FEATURED · ADE</span>
+            <span>arimaops.tech</span>
+          </div>
+          <div class="showcase-media">
+            <video controls playsinline preload="metadata" poster="/site/shots/arimaops-tour.webp" aria-label="ArimaOps 1080p60 ADE product tour">
+              <source src="https://arimaops.tech/assets/video/tour.webm" type="video/webm">
+              <source src="https://arimaops.tech/assets/video/tour.mp4" type="video/mp4">
+            </video>
+            <div class="scanline" aria-hidden="true"></div>
+          </div>
+          <div class="showcase-foot">
+            <strong>ArimaOps · அரிமா</strong>
+            <p>Agentic Development Environment in Rust: per-project Goal Boards &amp; Sprints, Daily Briefing takeover, isolated sandboxes, rendered GFM Markdown, and zero-secret MCP/Skills discovery.</p>
+            <div class="showcase-links">
+              <a href="https://arimaops.tech">Site →</a>
+              <a href="https://arimaops.tech/assets/video/tour.mp4">1080p60 Tour →</a>
+              <a href="https://github.com/sachindots/arimaops">GitHub →</a>
+            </div>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="contact" id="contact" aria-labelledby="ct">
-    <h2 id="ct">Hiring for AI, backend or security work?</h2>
-    <div class="actions">
-      <a class="btn primary" href="mailto:sachinselvarajuofficial@gmail.com">sachinselvarajuofficial@gmail.com</a>
-      <a class="btn" href="https://www.linkedin.com/in/sachinselvaraju/" rel="me">LinkedIn</a>
+  <section class="section" id="projects">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Index</div>
+          <h2>Shipped Systems</h2>
+        </div>
+        <a class="sec-link" href="/site/">Open interactive OS view →</a>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter projects">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="ai" aria-pressed="false">AI Agents</button>
+        <button type="button" data-filter="security" aria-pressed="false">Security</button>
+        <button type="button" data-filter="web" aria-pressed="false">Web &amp; Data</button>
+        <button type="button" data-filter="desktop" aria-pressed="false">Desktop</button>
+      </div>
+
+      <div class="p-grid">
+      {%- for p in site.data.work %}
+        <article class="p-card tilt-card reveal" data-area="{{ p.area | escape }}">
+          <a class="p-media" href="/site/#{{ p.id }}" aria-label="Inspect {{ p.title }}">
+            <img src="{{ p.shot }}" alt="{{ p.title }} screenshot" loading="lazy" decoding="async" width="600" height="375">
+            <span class="p-tag">{{ p.tag }}</span>
+          </a>
+          <div class="p-body">
+            <h3><a href="/site/#{{ p.id }}">{{ p.title }}</a></h3>
+            <p>{{ p.what }}</p>
+            <span class="p-stack">{{ p.stack }}</span>
+            <div class="p-foot">
+              {%- if p.live %}<a class="p-live" href="{{ p.live }}">Live ↗</a>{% else %}<a href="/site/#{{ p.id }}">Inspect →</a>{% endif %}
+              {%- if p.code %}<a href="{{ p.code }}">Code ↗</a>{% endif %}
+            </div>
+          </div>
+        </article>
+      {%- endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="experience">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Track Record</div>
+          <h2>Experience</h2>
+        </div>
+        <a class="sec-link" href="/resume.pdf">Full resume (PDF) →</a>
+      </div>
+      <div class="timeline">
+        <article class="tl-item reveal">
+          <div class="tl-top"><h3>ML Data Associate II · Amazon</h3><span class="mono">Oct 2025 – Sep 2026</span></div>
+          <p>Evaluated 200+ Alexa LLM responses daily and structured failure modes to drive model quality improvements.</p>
+        </article>
+        <article class="tl-item reveal">
+          <div class="tl-top"><h3>Python Developer · Utsaha Technologies</h3><span class="mono">May 2025 – Sep 2025</span></div>
+          <p>Migrated 10+ Spring Boot microservices to FastAPI; built REST APIs and ETL pipelines backing AI workflows.</p>
+        </article>
+        <article class="tl-item reveal">
+          <div class="tl-top"><h3>Freelance Developer · Atmega Software</h3><span class="mono">Aug 2024 – Apr 2025</span></div>
+          <p>Delivered 8+ client and startup builds across automation, full-stack web apps, and API integrations.</p>
+        </article>
+        <article class="tl-item reveal">
+          <div class="tl-top"><h3>OWASP Erode (Founder) · GDSC PSGCAS (Co-Founder)</h3><span class="mono">Community</span></div>
+          <p>Hosted cloud workshops, a hackathon, and a live CTF for 300+ teams.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  {%- if site.posts and site.posts.size > 0 %}
+  <section class="section" id="writing">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Field Notes</div>
+          <h2>Recent Writing</h2>
+        </div>
+        <a class="sec-link" href="/blog/">All posts →</a>
+      </div>
+      <div class="post-list reveal">
+        {%- for post in site.posts limit: 4 %}
+        <a class="post-row" href="{{ post.url }}">
+          <strong>{{ post.title }}</strong>
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time>
+        </a>
+        {%- endfor %}
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="contact-box reveal">
+        <div>
+          <h2>Building AI agents, backend infrastructure, or security tooling?</h2>
+          <p>Reach out directly for engineering roles, collaborations, or technical deep dives.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" data-copy-text="sachinselvarajuofficial@gmail.com">Copy email</button>
+          <a class="btn" href="mailto:sachinselvarajuofficial@gmail.com">Open mail</a>
+          <a class="btn" href="https://www.linkedin.com/in/sachinselvaraju/" rel="me">LinkedIn</a>
+        </div>
+      </div>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <span>© {{ site.time | date: "%Y" }} Sachin Selvaraju</span>
-  <a href="/blog/">Blog</a>
-  <a href="https://www.instagram.com/sachin.dots/" rel="me">DotKIOS</a>
-  <a href="/feed.xml">RSS</a>
+  <div class="wrap">
+    <span>© {{ site.time | date: "%Y" }} Sachin Selvaraju · Knowledge is OpenSource</span>
+    <nav aria-label="Footer">
+      <a href="/blog/">Blog</a>
+      <a href="/site/">OS View</a>
+      <a href="https://arimaops.tech">ArimaOps</a>
+      <a href="https://github.com/sachindots" rel="me">GitHub</a>
+      <a href="https://www.instagram.com/sachin.dots/" rel="me">DotKIOS</a>
+      <a href="/feed.xml">RSS</a>
+    </nav>
+  </div>
 </footer>
 
-<script>
-/* Project cards, like the blog's reels: each swings in rotated and settles flat, then tilts toward the pointer. */
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  document.documentElement.classList.add("anim");
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll(".reel").forEach((card, i) => { card.style.transitionDelay = (i % 4) * 90 + "ms"; io.observe(card); });
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) document.querySelectorAll(".reel").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      card.style.transitionDelay = "0ms";
-      card.style.transform = `perspective(1100px) rotateX(${((0.5 - y) * 9).toFixed(2)}deg) rotateY(${((x - 0.5) * 11).toFixed(2)}deg) translateZ(10px)`;
-      card.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
-      card.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
-    });
-    card.addEventListener("pointerleave", () => { card.style.transform = ""; });
-  });
-}
-</script>
+<script src="/futuristic.js"></script>
 </body>
 </html>

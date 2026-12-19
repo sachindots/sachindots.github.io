@@ -21,10 +21,10 @@
   {
    "repo": "arimaops",
    "url": "https://arimaops.tech",
-   "description": "A team of AI agents on your own machine, with you as the approver.",
+   "description": "Agentic Development Environment: Goal Boards, Sprints, isolated sandboxes, GFM Markdown, and MCP/Skills.",
    "title": "ArimaOps",
-   "long": "A lead agent plans the work and hands out tasks. Each worker builds in its own sandbox and opens a pull request. A reviewer and a second model from another maker check each other, and gates decide when a task is really done. HQ is a single Rust binary: 3 MiB at idle and 37.8k requests a second. It never merges or sends anything for you.",
-   "tag": "AI agents · Rust",
+   "long": "ArimaOps combines Desk (native Rust + GTK/WebKitGTK + Preact desktop workspace) with HQ (single-binary Rust server): per-project Goal Boards & Sprints, Daily Briefing with one-click takeover, isolated sandboxes, full GFM Markdown, and zero-secret MCP/Skills discovery. HQ uses 3 MiB at idle and serves 37.8k requests/sec. Nothing merges or sends without your approval.",
+   "tag": "ADE · Rust",
    "stars": 0,
    "language": "Rust",
    "pushed": "2026-12-07",
