@@ -822,93 +822,46 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   .holo-strip { align-items: flex-start; }
 }
 
-/* Live WebGL 3D Monochrome Floating Particle Hologram Stage (#meet-sachin) */
-.holo-stage {
+/* Boxless floating 3D monochrome particle hologram (#meet-sachin) — matches whole background */
+.holo-open {
   position: relative;
-  border-radius: 16px;
-  padding: 1px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
-  transition: box-shadow 0.25s, background 0.25s;
-}
-.holo-stage.is-speaking {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.36));
-  box-shadow: 0 24px 96px rgba(255, 255, 255, 0.08);
-}
-.holo-stage-inner {
-  border-radius: 15px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.045), #000000 72%);
-}
-.holo-stage-bar {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 11px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font: 500 10.5px/1 var(--mono);
-  letter-spacing: 0.1em;
-  color: #a4a4ae;
-}
-.holo-stage-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #e4e4ec;
-}
-.holo-stage-tag i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #f4f4f6;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.75);
-  animation: pulse 2s ease-in-out infinite;
-}
-.holo-canvas-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 13 / 11;
-  background: #000000;
-  overflow: hidden;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
 }
 #sachin-hologram-canvas {
   display: block;
   width: 100%;
-  height: 100%;
+  max-width: 560px;
+  aspect-ratio: 1 / 1;
+  background: transparent;
+  cursor: grab;
 }
-.holo-corner {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  border-color: rgba(255, 255, 255, 0.28);
-  border-style: solid;
+#sachin-hologram-canvas:active { cursor: grabbing; }
+.holo-open-foot {
+  margin-top: -18px;
+  max-width: 440px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
 }
-.holo-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
-.holo-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
-.holo-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
-.holo-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
-.holo-stage-foot {
-  padding: 14px 18px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(6, 6, 8, 0.94);
-}
-.holo-stage-quote {
+.holo-open-quote {
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--ink);
+  color: var(--muted);
 }
-.holo-stage-ctrl {
+.holo-open-ctrl {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 11px;
-  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 12px;
 }
-.holo-hint {
-  font: 400 11px/1 var(--mono);
-  color: var(--muted);
+.holo-open.is-speaking .holo-open-quote {
+  color: var(--ink);
 }
 
 /* Dedicated wide ArimaOps showcase section */

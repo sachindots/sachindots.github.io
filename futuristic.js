@@ -286,26 +286,32 @@
     })
   }
 
-  // 8. Live WebGL 3D pure monochrome floating particle hologram (#sachin-hologram-canvas)
+  // 8. Boxless Lion-Style 3D WebGL Pure-White Particle Hologram (#sachin-hologram-canvas)
   const hCanvas = document.getElementById('sachin-hologram-canvas')
   if (hCanvas) {
     let targetRotX = 0.0
-    let targetRotY = 0.08
+    let targetRotY = 0.0
     let rotX = 0.0
-    let rotY = 0.08
+    let rotY = 0.0
+    let mouseX = -99
+    let mouseY = -99
     let speakAmp = 0.0
 
     if (!reduced) {
       hCanvas.addEventListener('pointermove', e => {
         const r = hCanvas.getBoundingClientRect()
-        const nx = (e.clientX - r.left) / r.width - 0.5
-        const ny = (e.clientY - r.top) / r.height - 0.5
-        targetRotX = nx * 0.55
-        targetRotY = 0.08 + ny * 0.34
+        const nx = (e.clientX - r.left) / r.width
+        const ny = (e.clientY - r.top) / r.height
+        targetRotX = (nx - 0.5) * 0.65
+        targetRotY = (ny - 0.5) * 0.42
+        mouseX = nx * 2 - 1
+        mouseY = 1 - ny * 2
       }, { passive: true })
       hCanvas.addEventListener('pointerleave', () => {
         targetRotX = 0.0
-        targetRotY = 0.08
+        targetRotY = 0.0
+        mouseX = -99
+        mouseY = -99
       }, { passive: true })
     }
 
@@ -313,7 +319,7 @@
       const dv = new DataView(buf)
       const count = Math.floor(buf.byteLength / 8)
       const arr = new Float32Array(count * 6) // x, y, z, bright, kind, seed
-      let s = 1337
+      let s = 777
       const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
       for (let i = 0; i < count; i++) {
         const off = i * 8
@@ -336,79 +342,88 @@
         attribute float aBright;
         attribute float aKind;
         attribute float aSeed;
-        uniform float uTime, uAspect, uDpr, uSpeak;
-        uniform vec2 uRot;
+        uniform float uTime, uAspect, uDpr, uSpeak, uIntro;
+        uniform vec2 uRot, uMouse;
         varying float vAlpha;
-        varying float vGlow;
+        varying float vLight;
+        varying float vSeed;
         void main() {
+          float isHalo = step(0.5, aKind);
           vec3 p = aPos;
-          float isBust = step(aKind, 0.5);
-          float isMist = step(0.5, aKind) * step(aKind, 1.5);
-          float isRing = step(1.5, aKind);
 
-          // Gentle floating levitation for head cloud
-          float floatY = sin(uTime * 1.15) * 0.032 * (isBust + isMist);
-          p.y += floatY;
-
-          // Subtle organic drift & breathing shimmer
-          float breath = sin(uTime * 1.8 + aSeed * 19.0);
+          // Subtle organic floating shimmer (lion-style breathing motion)
           p += vec3(
-            sin(uTime * 0.9 + aSeed * 37.0),
-            cos(uTime * 1.1 + aSeed * 29.0),
-            sin(uTime * 0.7 + aSeed * 43.0)
-          ) * (0.0045 * isBust + 0.022 * isMist);
+            sin(aSeed * 91.0 + uTime * 1.0),
+            cos(aSeed * 57.0 + uTime * 0.8),
+            sin(aSeed * 33.0 + uTime * 1.2)
+          ) * (0.007 + uSpeak * 0.011 * (1.0 - isHalo));
 
-          // Rising ethereal mist particles
-          if (isMist > 0.5) {
-            p.y += mod(uTime * 0.065 + aSeed * 0.6, 0.48) - 0.24;
+          float light = 0.0;
+          // 3 tilted rotating 3D orbital halo rings (matches the ArimaOps lion!)
+          if (isHalo > 0.5) {
+            float k = floor(fract(aSeed * 1811.0) * 3.0);
+            float an = fract(aSeed * 937.0) * 6.28318 + uTime * (0.34 + k * 0.14) * (k == 1.0 ? -1.0 : 1.0);
+            float r = 1.08 + k * 0.12;
+            vec3 h = vec3(cos(an) * r, sin(an) * r * (k == 0.0 ? 0.28 : 0.48), sin(an) * r * 0.82);
+            if (k == 2.0) h = vec3(h.y * 1.06, h.x * 0.92, h.z);
+            p = h;
+            light = 0.28 + 0.65 * step(0.87, fract(an * 0.477 - uTime * 0.2));
+          } else {
+            // Subtle speaking resonance across bust
+            p.y += sin(uTime * 1.1) * 0.024;
+            light += uSpeak * 0.26 * (0.5 + 0.5 * sin(uTime * 12.0 + aSeed * 25.0));
           }
 
-          // Speaking resonance across hologram particles (subtle mouth/face energy)
-          float speakPulse = uSpeak * isBust * (0.006 + 0.014 * abs(sin(uTime * 13.0 + aSeed * 25.0)));
-          p.z += speakPulse * (0.5 + 0.5 * breath);
+          // Smooth particle arrival from outward sphere on first load
+          vec3 far = normalize(vec3(sin(aSeed * 311.0), cos(aSeed * 173.0), sin(aSeed * 517.0))) * (2.2 + fract(aSeed * 29.0) * 2.4);
+          float arrive = clamp(uIntro * 1.5 - fract(aSeed * 13.0) * 0.5, 0.0, 1.0);
+          arrive = 1.0 - pow(1.0 - arrive, 3.0);
+          p = mix(far, p, arrive);
 
-          // Rotate rings smoothly around Y axis
-          if (isRing > 0.5) {
-            float ra = uTime * (0.28 + uSpeak * 0.35);
-            float cr = cos(ra), sr = sin(ra);
-            p.xz = vec2(cr * p.x + sr * p.z, -sr * p.x + cr * p.z);
-          }
+          // Upward-sweeping monochrome light band (gentle, zero blowout)
+          float bandY = fract(uTime * 0.18) * 3.0 - 1.5;
+          light += smoothstep(0.18, 0.0, abs(p.y - bandY)) * 0.42;
 
-          // Camera parallax + gentle autonomous sway
-          float yaw = uRot.x + sin(uTime * 0.55) * 0.16;
-          float pitch = uRot.y + 0.14;
+          // Gentle autonomous sway + cursor-driven 3D rotation
+          float yaw = uRot.x + sin(uTime * 0.45) * 0.18;
+          float pitch = uRot.y + sin(uTime * 0.32) * 0.06;
           float cy = cos(yaw), sy = sin(yaw);
           float cx = cos(pitch), sx = sin(pitch);
           p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
           p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
 
-          float d = 2.65 - p.z;
-          vec2 q = p.xy * 1.86 / d;
-          gl_Position = vec4(q.x / uAspect, q.y + 0.08, 0.0, 1.0);
+          float d = 3.55 - p.z;
+          vec2 q = p.xy * 2.45 / d;
+          vec2 at = vec2(q.x / uAspect, q.y + 0.04);
 
-          // Gentle upward-sweeping pure-white holographic scan band (no blown-out clump)
-          float bandY = mod(uTime * 0.34, 2.2) - 1.1;
-          float band = smoothstep(0.22, 0.0, abs(aPos.y - bandY));
+          // Subtle cursor repulsion (just like the ArimaOps lion!)
+          vec2 away = (at - uMouse) * vec2(uAspect, 1.0);
+          float near = smoothstep(0.32, 0.0, length(away));
+          at += normalize(away + 0.0001) * near * 0.09 / vec2(uAspect, 1.0);
+          light += near * 0.7;
 
-          float depth = clamp((p.z + 0.85) / 1.45, 0.25, 1.0);
-          float basePt = mix(1.3, 2.5, aBright * isBust + 0.20 * isRing) * uDpr / d;
-          gl_PointSize = clamp(basePt + band * 0.45 * uDpr + uSpeak * isBust * 0.35 * uDpr, 1.0, 4.2);
+          gl_Position = vec4(at, 0.0, 1.0);
+          float depth = clamp((p.z + 1.2) / 2.2, 0.28, 1.0);
+          float sparkle = 0.25 * sin(uTime * 2.4 + aSeed * 400.0) * step(0.92, aSeed);
+          gl_PointSize = clamp(uDpr * (1.2 + aSeed * 1.9 + step(0.985, aSeed) * 2.2) * 3.1 / d, 1.0, 5.5);
 
-          vGlow = clamp(band * 0.38 + uSpeak * 0.22 * isBust, 0.0, 1.0);
-          vAlpha = aBright * depth * (isMist > 0.5 ? 0.42 : (isRing > 0.5 ? 0.65 : 0.68)) * (1.0 + band * 0.32 + uSpeak * 0.18 * isBust);
+          vSeed = aSeed;
+          vLight = clamp(light + sparkle, 0.0, 1.0);
+          vAlpha = clamp((0.28 + 0.72 * depth) * (isHalo > 0.5 ? 0.58 : (0.48 + 0.42 * aBright)) * (1.0 + light * 0.6), 0.0, 0.96);
         }
       `
       const fs = `
         precision mediump float;
         varying float vAlpha;
-        varying float vGlow;
+        varying float vLight;
+        varying float vSeed;
         void main() {
           float d = length(gl_PointCoord - 0.5) * 2.0;
           if (d > 1.0) discard;
-          float soft = pow(1.0 - d * d, 1.45);
-          // STRICT pure monochrome white/silver/grey — ZERO colors or skin tones
-          float lum = mix(0.76, 1.0, vGlow);
-          float a = soft * vAlpha;
+          // STRICT pure monochrome white/silver/grey — ZERO colors, ZERO skin tones
+          float baseLum = mix(0.66, 0.96, fract(vSeed * 7.3));
+          float lum = mix(baseLum, 1.0, vLight);
+          float a = (1.0 - d * d) * vAlpha;
           gl_FragColor = vec4(vec3(lum) * a, a);
         }
       `
@@ -443,13 +458,17 @@
       const uAspect = gl.getUniformLocation(prog, 'uAspect')
       const uDpr = gl.getUniformLocation(prog, 'uDpr')
       const uRot = gl.getUniformLocation(prog, 'uRot')
+      const uMouse = gl.getUniformLocation(prog, 'uMouse')
       const uSpeak = gl.getUniformLocation(prog, 'uSpeak')
+      const uIntro = gl.getUniformLocation(prog, 'uIntro')
 
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE)
-      gl.clearColor(0, 0, 0, 1)
+      // Fully transparent so #bg-canvas neural constellation shows seamlessly behind!
+      gl.clearColor(0, 0, 0, 0)
 
       let dpr = 1
+      let startMs = null
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2)
         const w = Math.max(1, Math.round(hCanvas.clientWidth * dpr))
@@ -464,7 +483,9 @@
       window.addEventListener('resize', resize, { passive: true })
 
       function draw(ms) {
-        const t = reduced ? 0.6 : ms / 1000
+        if (startMs === null) startMs = ms
+        const t = reduced ? 2.8 : (ms - startMs) / 1000
+        const intro = reduced ? 1.0 : Math.min(1.0, t / 1.5)
         rotX += (targetRotX - rotX) * 0.08
         rotY += (targetRotY - rotY) * 0.08
         const goalSpeak = window.__sachinSpeaking ? 1.0 : 0.0
@@ -475,9 +496,11 @@
         gl.uniform1f(uAspect, hCanvas.width / Math.max(1, hCanvas.height))
         gl.uniform1f(uDpr, dpr)
         gl.uniform2f(uRot, rotX, rotY)
+        gl.uniform2f(uMouse, mouseX, mouseY)
         gl.uniform1f(uSpeak, speakAmp)
+        gl.uniform1f(uIntro, intro)
         gl.drawArrays(gl.POINTS, 0, cloud.count)
-        window.__sachinHoloReady = true
+        window.__sachinHoloReady = intro >= 0.99
         if (!reduced) requestAnimationFrame(draw)
       }
       requestAnimationFrame(draw)
@@ -497,22 +520,20 @@
       function draw(ms) {
         const t = reduced ? 0.6 : ms / 1000
         const W = hCanvas.width, H = hCanvas.height
-        ctx.fillStyle = '#000'
-        ctx.fillRect(0, 0, W, H)
-        const yaw = Math.sin(t * 0.55) * 0.16
+        ctx.clearRect(0, 0, W, H)
+        const yaw = Math.sin(t * 0.45) * 0.18
         const cy = Math.cos(yaw), sy = Math.sin(yaw)
-        const cx = Math.cos(0.22), sx = Math.sin(0.22)
         for (let i = 0; i < cloud.count; i += 2) {
           const base = i * 6
-          let x = cloud.arr[base], y = cloud.arr[base + 1], z = cloud.arr[base + 2]
+          if (cloud.arr[base + 4] > 0.5) continue
+          const x = cloud.arr[base], y = cloud.arr[base + 1], z = cloud.arr[base + 2]
           const b = cloud.arr[base + 3]
-          const rx = cy * x + sy * z, rz0 = -sy * x + cy * z
-          const ry = cx * y - sx * rz0, rz = sx * y + cx * rz0
-          const d = 2.65 - rz
-          const sxp = W * 0.5 + (rx * 0.72 / d) * H
-          const syp = H * 0.48 - (ry * 0.72 / d) * H
+          const rx = cy * x + sy * z, rz = -sy * x + cy * z
+          const d = 3.5 - rz
+          const sxp = W * 0.5 + (rx * 1.15 / d) * H
+          const syp = H * 0.48 - (y * 1.15 / d) * H
           const lum = Math.round(180 + b * 75)
-          ctx.fillStyle = `rgba(${lum},${lum},${lum},${(b * 0.75).toFixed(2)})`
+          ctx.fillStyle = `rgba(${lum},${lum},${lum},${(b * 0.72).toFixed(2)})`
           ctx.fillRect(sxp, syp, 2, 2)
         }
         window.__sachinHoloReady = true
