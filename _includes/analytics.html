@@ -1,0 +1,8 @@
+{%- comment -%}
+  Visit and click counts with GoatCounter (free, no cookies, no consent banner).
+  Stays off until `goatcounter:` in _config.yml holds your site code.
+{%- endcomment -%}
+{%- if site.goatcounter and site.goatcounter != "" -%}
+<script src="{{ '/assets/js/stats.js' | relative_url }}" defer></script>
+<script data-goatcounter="https://{{ site.goatcounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+{%- endif -%}
