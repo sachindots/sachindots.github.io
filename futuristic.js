@@ -342,7 +342,7 @@ float noise(vec2 q){vec2 i=floor(q),f=q-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h
 mat2 spin(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
 void flex(int id,float w,inout vec3 p,inout vec3 n){if(id<movers){ivec2 a=ivec2(id%256*2,id/256);p+=w*texelFetch(moved,a,0).xyz;n+=w*texelFetch(moved,a+ivec2(1,0),0).xyz;}}
 vec3 pose(vec3 p){
-  float k=smoothstep(-.70,-.28,p.y);vec3 pivot=vec3(0.,-.46,-.10),a=head*k;
+  float k=smoothstep(-.82,-.46,p.y);vec3 pivot=vec3(0.,-.46,-.10),a=head*k;
   p-=pivot;p.xy=spin(a.z)*p.xy;p.yz=spin(a.y)*p.yz;p.xz=spin(a.x)*p.xz;p+=pivot;
   p.y+=breath*.0035;p.z+=breath*.008*smoothstep(-.45,-.9,p.y);
   vec3 foot=vec3(0.,-1.2,0.);p-=foot;p.yz=spin(body.y)*p.yz;p+=foot;p.xz=spin(body.x)*p.xz;
@@ -515,8 +515,8 @@ void main(){
             const dx = e.clientX - dragStartX
             const dy = e.clientY - dragStartY
             if (Math.hypot(dx, dy) > 6) dragMoved = true
-            orbitX = Math.max(-0.45, Math.min(0.45, lastOrbitX + dx / 180))
-            orbitY = Math.max(-0.22, Math.min(0.22, lastOrbitY + dy / 220))
+            orbitX = Math.max(-0.11, Math.min(0.11, lastOrbitX + dx / 420))
+            orbitY = Math.max(-0.08, Math.min(0.08, lastOrbitY + dy / 460))
             return
           }
           const cx = r.left + r.width * 0.5
@@ -938,11 +938,11 @@ void main(){
             eyes.hop = [(Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.035]
             if (Math.abs(eyes.hop[0]) > 0.021 && t - eyes.blink > 2.2) eyes.nextBlink = Math.min(eyes.nextBlink, t)
           }
-          const gTx = glanceBtn ? -0.42 : (ptrActive ? ptrX * 0.52 : 0)
-          const gTy = glanceBtn ? -0.18 : (ptrActive ? -ptrY * 0.34 : 0)
+          const gTx = glanceBtn ? -0.22 : (ptrActive ? ptrX * 0.20 : 0)
+          const gTy = glanceBtn ? -0.10 : (ptrActive ? -ptrY * 0.14 : 0)
           const gRate = 1 - Math.exp(-22 * dt)
-          eyes.x += (Math.max(-0.55, Math.min(0.55, gTx + eyes.hop[0])) - eyes.x) * gRate
-          eyes.y += (Math.max(-0.40, Math.min(0.40, gTy + eyes.hop[1])) - eyes.y) * gRate
+          eyes.x += (Math.max(-0.24, Math.min(0.24, gTx + eyes.hop[0])) - eyes.x) * gRate
+          eyes.y += (Math.max(-0.18, Math.min(0.18, gTy + eyes.hop[1])) - eyes.y) * gRate
 
           if (say_ && hushed > 0.16 && hushed < 0.16 + dt * 1.5 && t - eyes.blink > 1.4) eyes.nextBlink = t
           if (t >= eyes.nextBlink) { eyes.blink = t; eyes.nextBlink = t + 2.0 + Math.random() * 3.2 }
@@ -964,9 +964,9 @@ void main(){
           motion.mouth = now_.jaw + (now_.lift || 0) * 0.45 + (now_.lower || 0) * 0.42 + (now_.part || 0) * 0.18
           window.__dotHeroMouth = motion.mouth
 
-          // Smooth spring-driven 3D head tracking + drag orbit + button glance
-          const trackYaw = dragging ? orbitX : (glanceBtn ? -0.22 : (ptrActive ? ptrX * 0.26 : 0)) + orbitX
-          const trackPitch = dragging ? orbitY : (glanceBtn ? 0.08 : (ptrActive ? ptrY * 0.14 : 0)) + orbitY
+          // Smooth spring-driven 3D head tracking within natural distortion-free 2.5D range (~8° total turn)
+          const trackYaw = dragging ? orbitX : (glanceBtn ? -0.085 : (ptrActive ? ptrX * 0.095 : 0)) + orbitX
+          const trackPitch = dragging ? orbitY : (glanceBtn ? 0.04 : (ptrActive ? ptrY * 0.06 : 0)) + orbitY
           const H = [
             trackYaw + M.h[0] + Math.sin(t * 0.53) * 0.022 + (say_ ? Math.sin(t * 1.1) * 0.022 : 0),
             trackPitch + M.h[1] + Math.sin(t * 0.71 + 1) * 0.014 + (say_ ? 0.025 : 0) - stress * 0.075,
@@ -978,7 +978,7 @@ void main(){
             motion.head[k] = pose3.h[k]
           }
           pose3.lean += (((hoverHero ? 0.05 : M.lean) || 0) - pose3.lean) * (1 - Math.exp(-2.8 * dt))
-          pose3.turn += ((trackYaw * 0.28 + Math.sin(t * 0.17) * 0.025) - pose3.turn) * (1 - Math.exp(-2.4 * dt))
+          pose3.turn += ((trackYaw * 0.45 + Math.sin(t * 0.17) * 0.02) - pose3.turn) * (1 - Math.exp(-2.4 * dt))
           motion.body[0] = pose3.turn
           motion.body[1] = pose3.lean
           motion.breath = Math.sin(t * 1.5) + 0.25 * Math.sin(t * 3)
