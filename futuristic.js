@@ -231,8 +231,10 @@
     })
   })
 
-  // 7. Speaking monochrome avatar audio players (mutual exclusion)
+  // 7. Speaking monochrome avatar audio players (mutual exclusion + visitor auto-greet)
   const avatarBtns = Array.from(document.querySelectorAll('[data-avatar-audio]'))
+  let startSachinGreeting = null
+  let greetConsumed = false
   if (avatarBtns.length) {
     let activeAudio = null
     let activeBtn = null
@@ -255,35 +257,72 @@
       activeCard = null
     }
 
+    async function playForButton(btn, isAuto) {
+      const id = btn.getAttribute('data-avatar-audio')
+      const audio = document.getElementById(id)
+      const card = btn.closest('[data-avatar-card]')
+      if (!audio) return false
+      if (!isAuto && activeBtn === btn && !audio.paused) {
+        resetActive()
+        return true
+      }
+      resetActive()
+      activeAudio = audio
+      activeBtn = btn
+      activeCard = card
+      window.__sachinSpeaking = id === 'sachin-intro-audio'
+      const label = btn.querySelector('.holo-label')
+      if (card) card.classList.add('is-speaking')
+      if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
+      btn.setAttribute('aria-pressed', 'true')
+      audio.onended = resetActive
+      audio.onerror = resetActive
+      try {
+        await audio.play()
+        return true
+      } catch {
+        resetActive()
+        return false
+      }
+    }
+
     avatarBtns.forEach(btn => {
       btn.setAttribute('aria-pressed', 'false')
-      btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-avatar-audio')
-        const audio = document.getElementById(id)
-        const card = btn.closest('[data-avatar-card]')
-        if (!audio) return
-        if (activeBtn === btn && !audio.paused) {
-          resetActive()
-          return
-        }
-        resetActive()
-        activeAudio = audio
-        activeBtn = btn
-        activeCard = card
-        window.__sachinSpeaking = id === 'sachin-intro-audio'
-        const label = btn.querySelector('.holo-label')
-        if (card) card.classList.add('is-speaking')
-        if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
-        btn.setAttribute('aria-pressed', 'true')
-        audio.onended = resetActive
-        audio.onerror = resetActive
-        try {
-          await audio.play()
-        } catch {
-          resetActive()
-        }
+      btn.addEventListener('click', () => {
+        greetConsumed = true
+        playForButton(btn, false)
       })
     })
+
+    const sachinBtn = avatarBtns.find(b => b.getAttribute('data-avatar-audio') === 'sachin-intro-audio')
+    if (sachinBtn) {
+      const cleanupFallback = () => {
+        window.removeEventListener('pointerdown', onFirstGesture)
+        window.removeEventListener('keydown', onFirstGesture)
+      }
+      const onFirstGesture = e => {
+        if (greetConsumed) { cleanupFallback(); return }
+        if (e.target && e.target.closest && e.target.closest('[data-avatar-audio]')) {
+          greetConsumed = true
+          cleanupFallback()
+          return
+        }
+        greetConsumed = true
+        cleanupFallback()
+        playForButton(sachinBtn, true)
+      }
+      startSachinGreeting = async () => {
+        if (greetConsumed) return
+        const ok = await playForButton(sachinBtn, true)
+        if (ok) {
+          greetConsumed = true
+          cleanupFallback()
+        } else {
+          window.addEventListener('pointerdown', onFirstGesture, { once: true })
+          window.addEventListener('keydown', onFirstGesture, { once: true })
+        }
+      }
+    }
   }
 
   // 8. Boxless Lion-Style 3D WebGL Pure-White Particle Hologram (#sachin-hologram-canvas)
@@ -296,18 +335,31 @@
     let mouseX = -99
     let mouseY = -99
     let speakAmp = 0.0
+    let noticeAmp = 0.0
+    let noticeTimer = 0.0
+    let greetFired = false
+    window.__sachinRot = { x: 0, y: 0 }
 
     if (!reduced) {
-      hCanvas.addEventListener('pointermove', e => {
+      // Track visitor across the ENTIRE viewport so the hologram turns to "see" them
+      window.addEventListener('pointermove', e => {
         const r = hCanvas.getBoundingClientRect()
-        const nx = (e.clientX - r.left) / r.width
-        const ny = (e.clientY - r.top) / r.height
-        targetRotX = (nx - 0.5) * 0.65
-        targetRotY = (ny - 0.5) * 0.42
-        mouseX = nx * 2 - 1
-        mouseY = 1 - ny * 2
+        const cx = r.left + r.width * 0.5
+        const cy = r.top + r.height * 0.48
+        const dx = (e.clientX - cx) / Math.max(240, window.innerWidth * 0.45)
+        const dy = (e.clientY - cy) / Math.max(240, window.innerHeight * 0.45)
+        targetRotX = Math.max(-0.52, Math.min(0.52, dx * 0.52))
+        targetRotY = Math.max(-0.30, Math.min(0.30, dy * 0.30))
+        noticeTimer = 1.6
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          mouseX = ((e.clientX - r.left) / r.width) * 2 - 1
+          mouseY = 1 - ((e.clientY - r.top) / r.height) * 2
+        } else {
+          mouseX = -99
+          mouseY = -99
+        }
       }, { passive: true })
-      hCanvas.addEventListener('pointerleave', () => {
+      window.addEventListener('pointerleave', () => {
         targetRotX = 0.0
         targetRotY = 0.0
         mouseX = -99
@@ -342,7 +394,7 @@
         attribute float aBright;
         attribute float aKind;
         attribute float aSeed;
-        uniform float uTime, uAspect, uDpr, uSpeak, uIntro;
+        uniform float uTime, uAspect, uDpr, uSpeak, uIntro, uNotice;
         uniform vec2 uRot, uMouse;
         varying float vAlpha;
         varying float vLight;
@@ -392,7 +444,7 @@
           p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
           p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
 
-          float d = 3.55 - p.z;
+          float d = 3.55 - p.z - uNotice * 0.22;
           vec2 q = p.xy * 2.45 / d;
           vec2 at = vec2(q.x / uAspect, q.y + 0.04);
 
@@ -461,6 +513,7 @@
       const uMouse = gl.getUniformLocation(prog, 'uMouse')
       const uSpeak = gl.getUniformLocation(prog, 'uSpeak')
       const uIntro = gl.getUniformLocation(prog, 'uIntro')
+      const uNotice = gl.getUniformLocation(prog, 'uNotice')
 
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE)
@@ -482,12 +535,19 @@
       resize()
       window.addEventListener('resize', resize, { passive: true })
 
+      let lastMs = null
       function draw(ms) {
         if (startMs === null) startMs = ms
+        const dt = lastMs === null ? 0.016 : Math.min(0.1, (ms - lastMs) / 1000)
+        lastMs = ms
         const t = reduced ? 2.8 : (ms - startMs) / 1000
         const intro = reduced ? 1.0 : Math.min(1.0, t / 1.5)
         rotX += (targetRotX - rotX) * 0.08
         rotY += (targetRotY - rotY) * 0.08
+        window.__sachinRot = { x: rotX, y: rotY }
+        if (noticeTimer > 0) noticeTimer = Math.max(0, noticeTimer - dt)
+        const goalNotice = (noticeTimer > 0 || window.__sachinSpeaking) ? 1.0 : 0.0
+        noticeAmp += (goalNotice - noticeAmp) * 0.08
         const goalSpeak = window.__sachinSpeaking ? 1.0 : 0.0
         speakAmp += (goalSpeak - speakAmp) * 0.12
 
@@ -499,8 +559,13 @@
         gl.uniform2f(uMouse, mouseX, mouseY)
         gl.uniform1f(uSpeak, speakAmp)
         gl.uniform1f(uIntro, intro)
+        gl.uniform1f(uNotice, noticeAmp)
         gl.drawArrays(gl.POINTS, 0, cloud.count)
         window.__sachinHoloReady = intro >= 0.99
+        if (!greetFired && intro >= 0.99) {
+          greetFired = true
+          if (typeof startSachinGreeting === 'function') startSachinGreeting()
+        }
         if (!reduced) requestAnimationFrame(draw)
       }
       requestAnimationFrame(draw)
