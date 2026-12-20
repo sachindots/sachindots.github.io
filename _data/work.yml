@@ -1,4 +1,4 @@
-# generated from site/content.json by the console build script
+# project index shown on the home page
 - id: "arimaops"
   title: "ArimaOps"
   what: "Local-first Agentic Development Environment: Goal Boards, Sprints, isolated sandboxes, GFM Markdown, and MCP/Skills."
@@ -10,7 +10,7 @@
   commits: 311
   live: "https://arimaops.tech"
   code: "https://github.com/sachindots/arimaops"
-  shot: "/site/shots/arimaops-tour.webp"
+  shot: "/assets/shots/arimaops-tour.webp"
 - id: "dot"
   title: "Dot"
   what: "Private experimental voice-and-avatar desktop companion tested alongside ArimaOps. Monochrome hologram presence and wake-word testing (private build — code not shared)."
@@ -22,7 +22,7 @@
   commits: 0
   live: null
   code: null
-  shot: "/site/shots/dot-grey-poster.webp"
+  shot: "/assets/shots/dot-grey-poster.webp"
 - id: "learnd"
   title: "Korkai"
   what: "Free interview prep for 9 tech roles: a 391-problem DSA path, 22 courses and AI mock interviews."
@@ -34,7 +34,7 @@
   commits: 45
   live: "https://dotlearnd.github.io"
   code: "https://github.com/DotLearnd/dotlearnd.github.io"
-  shot: "/site/shots/learnd.webp"
+  shot: "/assets/shots/learnd.webp"
 - id: "malbro"
   title: "MalBro"
   what: "Catches 98% of malware at a 1% false-alarm rate, fully offline."
@@ -46,7 +46,7 @@
   commits: 77
   live: null
   code: "https://github.com/sachindots/MalwareDetectorAI"
-  shot: "/site/shots/malbro.webp"
+  shot: "/assets/shots/malbro.webp"
 - id: "id-linux"
   title: "ID Linux"
   what: "A Linux download manager that splits one file across Wi-Fi and USB tethering."
@@ -58,7 +58,7 @@
   commits: 6
   live: null
   code: "https://github.com/sachindots/IDLinux"
-  shot: "/site/shots/idlinux.webp"
+  shot: "/assets/shots/idlinux.webp"
 - id: "rolefit"
   title: "RoleFit"
   what: "A private resume builder that scores a resume against a job description."
@@ -70,7 +70,7 @@
   commits: 39
   live: "https://sachinselvaraju.tech/rolefit/"
   code: "https://github.com/sachindots/rolefit"
-  shot: "/site/shots/rolefit.webp"
+  shot: "/assets/shots/rolefit.webp"
 - id: "findot"
   title: "FinDot"
   what: "Live NSE portfolio risk analytics, trade forensics, and an 18-chapter finance course."
@@ -82,7 +82,7 @@
   commits: 1
   live: "https://sachinselvaraju.tech/FinDot/"
   code: "https://github.com/sachindots/FinDot"
-  shot: "/site/shots/findot.webp"
+  shot: "/assets/shots/findot.webp"
 - id: "neural-waf"
   title: "Neural WAF"
   what: "A web firewall that reads HTTP requests character by character."
@@ -94,7 +94,7 @@
   commits: 1
   live: null
   code: "https://github.com/sachindots/DeepLearningFirewall"
-  shot: "/site/shots/neural-waf.svg"
+  shot: "/assets/shots/neural-waf.svg"
 - id: "huntai"
   title: "HuntAI"
   what: "AI recon for authorised red-team work. A human approves every step."
@@ -106,7 +106,7 @@
   commits: 80
   live: null
   code: "https://github.com/sachindots/HuntAI"
-  shot: "/site/shots/huntai.svg"
+  shot: "/assets/shots/huntai.svg"
 - id: "exposecheck"
   title: "exposecheck"
   what: "See what your Linux machine exposes to the network."
@@ -118,7 +118,7 @@
   commits: 15
   live: null
   code: "https://github.com/sachindots/exposecheck"
-  shot: "/site/shots/exposecheck.svg"
+  shot: "/assets/shots/exposecheck.svg"
 - id: "pipewell"
   title: "pipewell"
   what: "A small, real ELT pipeline on open weather data."
@@ -130,4 +130,4 @@
   commits: 19
   live: null
   code: "https://github.com/sachindots/pipewell"
-  shot: "/site/shots/pipewell.svg"
+  shot: "/assets/shots/pipewell.svg"

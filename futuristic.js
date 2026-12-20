@@ -249,6 +249,7 @@
         if (label) label.textContent = activeBtn.getAttribute('data-label-idle') || 'Hear intro'
         activeBtn.setAttribute('aria-pressed', 'false')
       }
+      window.__sachinSpeaking = false
       activeAudio = null
       activeBtn = null
       activeCard = null
@@ -269,6 +270,7 @@
         activeAudio = audio
         activeBtn = btn
         activeCard = card
+        window.__sachinSpeaking = id === 'sachin-intro-audio'
         const label = btn.querySelector('.holo-label')
         if (card) card.classList.add('is-speaking')
         if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
@@ -282,5 +284,249 @@
         }
       })
     })
+  }
+
+  // 8. Live WebGL 3D pure monochrome floating particle hologram (#sachin-hologram-canvas)
+  const hCanvas = document.getElementById('sachin-hologram-canvas')
+  if (hCanvas) {
+    let targetRotX = 0.0
+    let targetRotY = 0.08
+    let rotX = 0.0
+    let rotY = 0.08
+    let speakAmp = 0.0
+
+    if (!reduced) {
+      hCanvas.addEventListener('pointermove', e => {
+        const r = hCanvas.getBoundingClientRect()
+        const nx = (e.clientX - r.left) / r.width - 0.5
+        const ny = (e.clientY - r.top) / r.height - 0.5
+        targetRotX = nx * 0.55
+        targetRotY = 0.08 + ny * 0.34
+      }, { passive: true })
+      hCanvas.addEventListener('pointerleave', () => {
+        targetRotX = 0.0
+        targetRotY = 0.08
+      }, { passive: true })
+    }
+
+    function parseCloud(buf) {
+      const dv = new DataView(buf)
+      const count = Math.floor(buf.byteLength / 8)
+      const arr = new Float32Array(count * 6) // x, y, z, bright, kind, seed
+      let s = 1337
+      const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+      for (let i = 0; i < count; i++) {
+        const off = i * 8
+        arr[i * 6 + 0] = dv.getInt16(off, true) / 10000
+        arr[i * 6 + 1] = dv.getInt16(off + 2, true) / 10000
+        arr[i * 6 + 2] = dv.getInt16(off + 4, true) / 10000
+        arr[i * 6 + 3] = dv.getUint8(off + 6) / 255
+        arr[i * 6 + 4] = dv.getUint8(off + 7)
+        arr[i * 6 + 5] = rnd()
+      }
+      return { count, arr }
+    }
+
+    function renderWebGL(cloud) {
+      const gl = hCanvas.getContext('webgl', { alpha: true, antialias: false, preserveDrawingBuffer: true })
+      if (!gl) return false
+
+      const vs = `
+        attribute vec3 aPos;
+        attribute float aBright;
+        attribute float aKind;
+        attribute float aSeed;
+        uniform float uTime, uAspect, uDpr, uSpeak;
+        uniform vec2 uRot;
+        varying float vAlpha;
+        varying float vGlow;
+        void main() {
+          vec3 p = aPos;
+          float isBust = step(aKind, 0.5);
+          float isMist = step(0.5, aKind) * step(aKind, 1.5);
+          float isRing = step(1.5, aKind);
+
+          // Gentle floating levitation for head cloud
+          float floatY = sin(uTime * 1.15) * 0.032 * (isBust + isMist);
+          p.y += floatY;
+
+          // Subtle organic drift & breathing shimmer
+          float breath = sin(uTime * 1.8 + aSeed * 19.0);
+          p += vec3(
+            sin(uTime * 0.9 + aSeed * 37.0),
+            cos(uTime * 1.1 + aSeed * 29.0),
+            sin(uTime * 0.7 + aSeed * 43.0)
+          ) * (0.0045 * isBust + 0.022 * isMist);
+
+          // Rising ethereal mist particles
+          if (isMist > 0.5) {
+            p.y += mod(uTime * 0.065 + aSeed * 0.6, 0.48) - 0.24;
+          }
+
+          // Speaking resonance across hologram particles (subtle mouth/face energy)
+          float speakPulse = uSpeak * isBust * (0.006 + 0.014 * abs(sin(uTime * 13.0 + aSeed * 25.0)));
+          p.z += speakPulse * (0.5 + 0.5 * breath);
+
+          // Rotate rings smoothly around Y axis
+          if (isRing > 0.5) {
+            float ra = uTime * (0.28 + uSpeak * 0.35);
+            float cr = cos(ra), sr = sin(ra);
+            p.xz = vec2(cr * p.x + sr * p.z, -sr * p.x + cr * p.z);
+          }
+
+          // Camera parallax + gentle autonomous sway
+          float yaw = uRot.x + sin(uTime * 0.55) * 0.16;
+          float pitch = uRot.y + 0.14;
+          float cy = cos(yaw), sy = sin(yaw);
+          float cx = cos(pitch), sx = sin(pitch);
+          p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
+          p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
+
+          float d = 2.65 - p.z;
+          vec2 q = p.xy * 1.86 / d;
+          gl_Position = vec4(q.x / uAspect, q.y + 0.08, 0.0, 1.0);
+
+          // Gentle upward-sweeping pure-white holographic scan band (no blown-out clump)
+          float bandY = mod(uTime * 0.34, 2.2) - 1.1;
+          float band = smoothstep(0.22, 0.0, abs(aPos.y - bandY));
+
+          float depth = clamp((p.z + 0.85) / 1.45, 0.25, 1.0);
+          float basePt = mix(1.3, 2.5, aBright * isBust + 0.20 * isRing) * uDpr / d;
+          gl_PointSize = clamp(basePt + band * 0.45 * uDpr + uSpeak * isBust * 0.35 * uDpr, 1.0, 4.2);
+
+          vGlow = clamp(band * 0.38 + uSpeak * 0.22 * isBust, 0.0, 1.0);
+          vAlpha = aBright * depth * (isMist > 0.5 ? 0.42 : (isRing > 0.5 ? 0.65 : 0.68)) * (1.0 + band * 0.32 + uSpeak * 0.18 * isBust);
+        }
+      `
+      const fs = `
+        precision mediump float;
+        varying float vAlpha;
+        varying float vGlow;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d > 1.0) discard;
+          float soft = pow(1.0 - d * d, 1.45);
+          // STRICT pure monochrome white/silver/grey — ZERO colors or skin tones
+          float lum = mix(0.76, 1.0, vGlow);
+          float a = soft * vAlpha;
+          gl_FragColor = vec4(vec3(lum) * a, a);
+        }
+      `
+      function compile(type, src) {
+        const sh = gl.createShader(type)
+        gl.shaderSource(sh, src)
+        gl.compileShader(sh)
+        return sh
+      }
+      const prog = gl.createProgram()
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs))
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs))
+      gl.linkProgram(prog)
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false
+      gl.useProgram(prog)
+
+      const buf = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(gl.ARRAY_BUFFER, cloud.arr, gl.STATIC_DRAW)
+
+      const stride = 24
+      const locPos = gl.getAttribLocation(prog, 'aPos')
+      const locB = gl.getAttribLocation(prog, 'aBright')
+      const locK = gl.getAttribLocation(prog, 'aKind')
+      const locS = gl.getAttribLocation(prog, 'aSeed')
+      gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, stride, 0)
+      gl.enableVertexAttribArray(locB); gl.vertexAttribPointer(locB, 1, gl.FLOAT, false, stride, 12)
+      gl.enableVertexAttribArray(locK); gl.vertexAttribPointer(locK, 1, gl.FLOAT, false, stride, 16)
+      gl.enableVertexAttribArray(locS); gl.vertexAttribPointer(locS, 1, gl.FLOAT, false, stride, 20)
+
+      const uTime = gl.getUniformLocation(prog, 'uTime')
+      const uAspect = gl.getUniformLocation(prog, 'uAspect')
+      const uDpr = gl.getUniformLocation(prog, 'uDpr')
+      const uRot = gl.getUniformLocation(prog, 'uRot')
+      const uSpeak = gl.getUniformLocation(prog, 'uSpeak')
+
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.clearColor(0, 0, 0, 1)
+
+      let dpr = 1
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const w = Math.max(1, Math.round(hCanvas.clientWidth * dpr))
+        const h = Math.max(1, Math.round(hCanvas.clientHeight * dpr))
+        if (hCanvas.width !== w || hCanvas.height !== h) {
+          hCanvas.width = w
+          hCanvas.height = h
+        }
+        gl.viewport(0, 0, hCanvas.width, hCanvas.height)
+      }
+      resize()
+      window.addEventListener('resize', resize, { passive: true })
+
+      function draw(ms) {
+        const t = reduced ? 0.6 : ms / 1000
+        rotX += (targetRotX - rotX) * 0.08
+        rotY += (targetRotY - rotY) * 0.08
+        const goalSpeak = window.__sachinSpeaking ? 1.0 : 0.0
+        speakAmp += (goalSpeak - speakAmp) * 0.12
+
+        gl.clear(gl.COLOR_BUFFER_BIT)
+        gl.uniform1f(uTime, t)
+        gl.uniform1f(uAspect, hCanvas.width / Math.max(1, hCanvas.height))
+        gl.uniform1f(uDpr, dpr)
+        gl.uniform2f(uRot, rotX, rotY)
+        gl.uniform1f(uSpeak, speakAmp)
+        gl.drawArrays(gl.POINTS, 0, cloud.count)
+        window.__sachinHoloReady = true
+        if (!reduced) requestAnimationFrame(draw)
+      }
+      requestAnimationFrame(draw)
+      return true
+    }
+
+    function renderFallback2D(cloud) {
+      const ctx = hCanvas.getContext('2d')
+      if (!ctx) return
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        hCanvas.width = Math.max(1, Math.round(hCanvas.clientWidth * dpr))
+        hCanvas.height = Math.max(1, Math.round(hCanvas.clientHeight * dpr))
+      }
+      resize()
+      window.addEventListener('resize', resize, { passive: true })
+      function draw(ms) {
+        const t = reduced ? 0.6 : ms / 1000
+        const W = hCanvas.width, H = hCanvas.height
+        ctx.fillStyle = '#000'
+        ctx.fillRect(0, 0, W, H)
+        const yaw = Math.sin(t * 0.55) * 0.16
+        const cy = Math.cos(yaw), sy = Math.sin(yaw)
+        const cx = Math.cos(0.22), sx = Math.sin(0.22)
+        for (let i = 0; i < cloud.count; i += 2) {
+          const base = i * 6
+          let x = cloud.arr[base], y = cloud.arr[base + 1], z = cloud.arr[base + 2]
+          const b = cloud.arr[base + 3]
+          const rx = cy * x + sy * z, rz0 = -sy * x + cy * z
+          const ry = cx * y - sx * rz0, rz = sx * y + cx * rz0
+          const d = 2.65 - rz
+          const sxp = W * 0.5 + (rx * 0.72 / d) * H
+          const syp = H * 0.48 - (ry * 0.72 / d) * H
+          const lum = Math.round(180 + b * 75)
+          ctx.fillStyle = `rgba(${lum},${lum},${lum},${(b * 0.75).toFixed(2)})`
+          ctx.fillRect(sxp, syp, 2, 2)
+        }
+        window.__sachinHoloReady = true
+        if (!reduced) requestAnimationFrame(draw)
+      }
+      requestAnimationFrame(draw)
+    }
+
+    fetch('/assets/data/sachin-cloud.bin')
+      .then(r => r.arrayBuffer())
+      .then(buf => {
+        const cloud = parseCloud(buf)
+        if (!renderWebGL(cloud)) renderFallback2D(cloud)
+      })
+      .catch(err => console.warn('hologram load failed', err))
   }
 })()

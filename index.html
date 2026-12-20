@@ -25,11 +25,10 @@ title: Sachin Selvaraju
       <span>sachinselvaraju.tech</span>
     </a>
     <nav class="links" aria-label="Main">
-      <a class="hide-sm" href="#featured">ArimaOps</a>
+      <a class="hide-sm" href="#arimaops">ArimaOps</a>
       <a href="#projects">Projects</a>
       <a class="hide-sm" href="#experience">Experience</a>
       <a href="/blog/">Blog</a>
-      <a class="hide-sm" href="/site/">OS View</a>
       <a class="hide-sm" href="https://github.com/sachindots" rel="me">GitHub</a>
     </nav>
     <a class="btn sm glow" href="/resume.pdf">Resume</a>
@@ -37,36 +36,17 @@ title: Sachin Selvaraju
 </header>
 
 <main id="main">
-  <section class="hero" id="featured">
+  <section class="hero" id="top">
     <div class="wrap hero-grid">
       <div>
         <div class="status-pill"><span class="beacon"></span>Open to roles · Bengaluru, India</div>
         <h1>Sachin Selvaraju</h1>
         <div class="role-line"><span id="role-cycler">Systems Builder &amp; Engineer</span><span class="cursor" aria-hidden="true"></span></div>
         <p class="lede">Designing, testing, and shipping real software systems — from local-first AI developer environments to offline security tools, powered by AI-assisted engineering and hands-on Python &amp; ML evaluation.</p>
-        <div class="holo-strip" id="meet-sachin" data-avatar-card>
-          <div class="holo-avatar">
-            <video id="sachin-holo-video" autoplay loop muted playsinline preload="metadata" poster="/assets/img/sachin-holo-poster.webp" aria-label="Digitalized monochrome avatar of Sachin">
-              <source src="/assets/video/sachin-holo.webm" type="video/webm">
-              <source src="/assets/video/sachin-holo.mp4" type="video/mp4">
-            </video>
-          </div>
-          <div class="holo-copy">
-            <div class="holo-meta"><span>Sachin · Digital Avatar</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-            <p class="holo-quote">“Hi, I’m Sachin. I design, test, and ship real software systems — from local-first AI developer environments to offline security tools.”</p>
-            <div class="holo-actions">
-              <button type="button" class="holo-btn" data-avatar-audio="sachin-intro-audio" data-label-idle="Hear intro" data-label-stop="Stop">
-                <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="holo-label">Hear intro</span>
-              </button>
-              <audio id="sachin-intro-audio" preload="none" src="/assets/audio/sachin-intro.mp3"></audio>
-            </div>
-          </div>
-        </div>
         <div class="actions">
           <a class="btn primary" href="#projects">Explore systems</a>
           <a class="btn" href="/resume.pdf">Resume (PDF)</a>
-          <a class="btn" href="/site/">Interactive OS</a>
+          <a class="btn" href="#contact">Contact</a>
         </div>
         <div class="telemetry">
           <div class="metric"><b>10+</b><span>shipped systems</span></div>
@@ -76,26 +56,61 @@ title: Sachin Selvaraju
         </div>
       </div>
 
-      <article class="showcase" aria-label="Featured project: ArimaOps ADE">
-        <div class="showcase-inner">
-          <div class="showcase-bar">
-            <span class="showcase-tag"><i></i>FEATURED · ADE</span>
-            <span>arimaops.tech</span>
+      <article class="holo-stage" id="meet-sachin" data-avatar-card aria-label="Floating monochrome 3D particle hologram of Sachin">
+        <div class="holo-stage-inner">
+          <div class="holo-stage-bar">
+            <span class="holo-stage-tag"><i></i>HOLOGRAM · LIVE</span>
+            <span class="mono">SACHIN · 3D</span>
           </div>
+          <div class="holo-canvas-wrap">
+            <canvas id="sachin-hologram-canvas" width="520" height="440" aria-label="Interactive monochrome particle hologram of Sachin"></canvas>
+            <div class="holo-corner tl" aria-hidden="true"></div>
+            <div class="holo-corner tr" aria-hidden="true"></div>
+            <div class="holo-corner bl" aria-hidden="true"></div>
+            <div class="holo-corner br" aria-hidden="true"></div>
+          </div>
+          <div class="holo-stage-foot">
+            <p class="holo-stage-quote">“Hi, I’m Sachin. I design, test, and ship real software systems — from local-first AI developer environments to offline security tools.”</p>
+            <div class="holo-stage-ctrl">
+              <button type="button" class="holo-btn" data-avatar-audio="sachin-intro-audio" data-label-idle="Hear intro" data-label-stop="Stop">
+                <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span class="holo-label">Hear intro</span>
+              </button>
+              <span class="holo-hint">Move cursor to orbit</span>
+              <audio id="sachin-intro-audio" preload="none" src="/assets/audio/sachin-intro.mp3"></audio>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="arimaops">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Featured · ADE</div>
+          <h2>ArimaOps · அரிமா</h2>
+        </div>
+        <a class="sec-link" href="https://arimaops.tech">Visit arimaops.tech →</a>
+      </div>
+      <article class="showcase wide-showcase reveal" aria-label="Featured project: ArimaOps ADE">
+        <div class="showcase-inner wide-inner">
           <div class="showcase-media">
-            <video controls playsinline preload="metadata" poster="/site/shots/arimaops-tour.webp" aria-label="ArimaOps 1080p60 ADE product tour">
+            <video controls playsinline preload="metadata" poster="/assets/shots/arimaops-tour.webp" aria-label="ArimaOps 1080p60 ADE product tour">
               <source src="https://arimaops.tech/assets/video/tour.webm" type="video/webm">
               <source src="https://arimaops.tech/assets/video/tour.mp4" type="video/mp4">
             </video>
             <div class="scanline" aria-hidden="true"></div>
           </div>
           <div class="showcase-foot">
-            <strong>ArimaOps · அரிமா</strong>
-            <p>Local-first Agentic Development Environment: per-project Goal Boards &amp; Sprints, Daily Briefing takeover, isolated sandboxes, GFM Markdown, and zero-secret MCP/Skills discovery.</p>
+            <span class="showcase-tag"><i></i>1080P60 PRODUCT TOUR</span>
+            <strong>Local-first Agentic Development Environment</strong>
+            <p>Per-project Goal Boards &amp; Sprints, Daily Briefing with one-click takeover, isolated sandboxes, full GFM Markdown, and zero-secret MCP/Skills discovery. Ships across Linux, macOS, and Windows.</p>
             <div class="showcase-links">
               <a href="https://arimaops.tech">Site →</a>
               <a href="https://arimaops.tech/docs/">Docs →</a>
-              <a href="https://arimaops.tech/assets/video/tour.mp4">1080p60 Tour →</a>
+              <a href="https://arimaops.tech/assets/video/tour.mp4">Download Tour →</a>
               <a href="https://github.com/sachindots/arimaops">GitHub →</a>
             </div>
           </div>
@@ -111,12 +126,12 @@ title: Sachin Selvaraju
           <div class="sec-eyebrow">Index</div>
           <h2>Shipped Systems</h2>
         </div>
-        <a class="sec-link" href="/site/">Open interactive OS view →</a>
+        <a class="sec-link" href="https://github.com/sachindots">View all on GitHub →</a>
       </div>
 
       <article class="dot-lab-card reveal" id="dot-lab" data-avatar-card aria-label="Dot private experimental voice companion">
         <div class="dot-lab-media">
-          <video id="dot-grey-video" autoplay loop muted playsinline preload="metadata" poster="/site/shots/dot-grey-poster.webp" aria-label="Monochrome grey hologram preview of Dot speaking">
+          <video id="dot-grey-video" autoplay loop muted playsinline preload="metadata" poster="/assets/shots/dot-grey-poster.webp" aria-label="Monochrome grey hologram preview of Dot speaking">
             <source src="/assets/video/dot-grey.webm" type="video/webm">
             <source src="/assets/video/dot-grey.mp4" type="video/mp4">
           </video>
@@ -147,17 +162,18 @@ title: Sachin Selvaraju
 
       <div class="p-grid">
       {%- for p in site.data.work %}
+        {%- assign primary_href = p.live | default: p.code | default: '#dot-lab' %}
         <article class="p-card tilt-card reveal" data-area="{{ p.area | escape }}">
-          <a class="p-media" href="/site/#{{ p.id }}" aria-label="Inspect {{ p.title }}">
+          <a class="p-media" href="{{ primary_href }}" aria-label="Open {{ p.title }}">
             <img src="{{ p.shot }}" alt="{{ p.title }} screenshot" loading="lazy" decoding="async" width="600" height="375">
             <span class="p-tag">{{ p.tag }}</span>
           </a>
           <div class="p-body">
-            <h3><a href="/site/#{{ p.id }}">{{ p.title }}</a></h3>
+            <h3><a href="{{ primary_href }}">{{ p.title }}</a></h3>
             <p>{{ p.what }}</p>
             <span class="p-stack">{{ p.stack }}</span>
             <div class="p-foot">
-              {%- if p.live %}<a class="p-live" href="{{ p.live }}">Live ↗</a>{% else %}<a href="/site/#{{ p.id }}">Inspect →</a>{% endif %}
+              {%- if p.live %}<a class="p-live" href="{{ p.live }}">Live ↗</a>{% elsif p.code %}<a href="{{ p.code }}">Inspect ↗</a>{% else %}<a href="#dot-lab">Preview ↑</a>{% endif %}
               {%- if p.code %}<a href="{{ p.code }}">Code ↗</a>{% endif %}
             </div>
           </div>
@@ -223,7 +239,7 @@ title: Sachin Selvaraju
     <div class="wrap">
       <div class="contact-box reveal">
         <div>
-          <h2>Building AI agents, backend infrastructure, or security tooling?</h2>
+          <h2>Building AI systems, backend infrastructure, or security tooling?</h2>
           <p>Reach out directly for engineering roles, collaborations, or technical deep dives.</p>
         </div>
         <div class="actions">
@@ -241,7 +257,6 @@ title: Sachin Selvaraju
     <span>© {{ site.time | date: "%Y" }} Sachin Selvaraju · Knowledge is OpenSource</span>
     <nav aria-label="Footer">
       <a href="/blog/">Blog</a>
-      <a href="/site/">OS View</a>
       <a href="https://arimaops.tech">ArimaOps</a>
       <a href="https://github.com/sachindots" rel="me">GitHub</a>
       <a href="https://www.instagram.com/sachin.dots/" rel="me">DotKIOS</a>
