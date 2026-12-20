@@ -335,7 +335,7 @@
     }
   }
 
-  // 8. True 3D Dual-Layer WebGL Volumetric Monochrome Hologram (#sachin-hologram-canvas)
+  // 8. WebGL2 Pure Point-of-Light 3D Monochrome Hologram + Gaussian Bloom (#sachin-hologram-canvas)
   const hCanvas = document.getElementById('sachin-hologram-canvas')
   const holoStatusText = document.querySelector('#holo-status span')
   if (hCanvas) {
@@ -343,27 +343,26 @@
     let targetRotY = 0.0
     let rotX = 0.0
     let rotY = 0.0
-    let speakAmp = 0.0
-    let mouthAmp = 0.0
-    let blinkAmp = 0.0
-    let browAmp = 0.0
-    let noticeAmp = 0.0
     let noticeTimer = 0.0
     let greetFired = false
     let lipsyncData = null
-    let nextBlinkAt = 2.6 + Math.random() * 1.4
-    let blinkStartAt = -10.0
-    let doubleBlinkPending = false
     let debugPose = null
 
     window.__sachinRot = { x: 0, y: 0 }
     window.__sachinPos = { x: 0, y: 0 }
+    window.__sachinMouth = 0
+    window.__sachinBlink = 0
     window.__sachinDebugPose = (yaw, pitch, mouth, blink) => {
       if (yaw === null || yaw === undefined) debugPose = null
-      else debugPose = { yaw: +yaw, pitch: +(pitch || 0), mouth: mouth !== undefined ? +mouth : null, blink: blink !== undefined ? +blink : null }
+      else debugPose = {
+        yaw: +yaw,
+        pitch: +(pitch || 0),
+        mouth: mouth !== undefined ? +mouth : null,
+        blink: blink !== undefined ? +blink : null,
+      }
     }
 
-    // Clicking the hologram canvas replays Sachin's greeting anytime
+    // Clicking the hologram replays Sachin's greeting anytime
     hCanvas.addEventListener('click', () => {
       if (typeof playSachinAudio === 'function') {
         greetConsumed = true
@@ -372,15 +371,14 @@
     })
 
     if (!reduced) {
-      // Track visitor across the ENTIRE viewport so the 3D head & eyes turn to "see" them
       window.addEventListener('pointermove', e => {
         const r = hCanvas.getBoundingClientRect()
         const cx = r.left + r.width * 0.5
         const cy = r.top + r.height * 0.48
         const dx = (e.clientX - cx) / Math.max(220, window.innerWidth * 0.42)
         const dy = (e.clientY - cy) / Math.max(220, window.innerHeight * 0.42)
-        targetRotX = Math.max(-0.58, Math.min(0.58, dx * 0.58))
-        targetRotY = Math.max(-0.32, Math.min(0.32, dy * 0.32))
+        targetRotX = Math.max(-0.42, Math.min(0.42, dx * 0.42))
+        targetRotY = Math.max(-0.24, Math.min(0.24, dy * 0.24))
         noticeTimer = 2.2
       }, { passive: true })
       window.addEventListener('pointerleave', () => {
@@ -389,690 +387,734 @@
       }, { passive: true })
     }
 
-    function parseSH3V(buf) {
-      const dv = new DataView(buf)
-      const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3))
-      if (magic !== 'SH3V') throw new Error('Invalid SH3V header: ' + magic)
-      const nVerts = dv.getUint32(4, true)
-      const nIndices = dv.getUint32(8, true)
-      const nMorphs = dv.getUint32(12, true)
-      const nGrains = dv.getUint32(16, true)
-      let off = 20
-
-      const basePos = new Float32Array(nVerts * 3)
-      const baseNorm = new Float32Array(nVerts * 3)
-      const parts = new Float32Array(nVerts)
-      const fades = new Float32Array(nVerts)
-      const uvs = new Float32Array(nVerts * 2)
-      for (let i = 0; i < nVerts; i++) {
-        basePos[i * 3 + 0] = dv.getInt16(off, true) / 8192
-        basePos[i * 3 + 1] = dv.getInt16(off + 2, true) / 8192
-        basePos[i * 3 + 2] = dv.getInt16(off + 4, true) / 8192
-        baseNorm[i * 3 + 0] = dv.getInt8(off + 6) / 127
-        baseNorm[i * 3 + 1] = dv.getInt8(off + 7) / 127
-        baseNorm[i * 3 + 2] = dv.getInt8(off + 8) / 127
-        parts[i] = dv.getUint8(off + 9)
-        fades[i] = dv.getUint8(off + 10) / 255
-        uvs[i * 2 + 0] = dv.getUint16(off + 12, true) / 65535
-        uvs[i * 2 + 1] = dv.getUint16(off + 14, true) / 65535
-        off += 16
-      }
-
-      const indices = new Uint16Array(buf, off, nIndices)
-      off += nIndices * 2
-
-      const morphs = {}
-      for (let m = 0; m < nMorphs; m++) {
-        let name = ''
-        for (let k = 0; k < 8; k++) {
-          const ch = dv.getUint8(off + k)
-          if (ch !== 0) name += String.fromCharCode(ch)
-        }
-        const scale = dv.getFloat32(off + 8, true)
-        const count = dv.getUint32(off + 12, true)
-        off += 16
-        const ids = new Uint16Array(count)
-        for (let i = 0; i < count; i++) ids[i] = dv.getUint16(off + i * 2, true)
-        off += count * 2
-        const deltas = new Float32Array(count * 3)
-        for (let i = 0; i < count * 3; i++) {
-          deltas[i] = (dv.getInt16(off + i * 2, true) / 32767) * scale
-        }
-        off += count * 6
-        morphs[name] = { count, ids, deltas }
-      }
-
-      const gV0 = new Uint16Array(nGrains)
-      const gV1 = new Uint16Array(nGrains)
-      const gV2 = new Uint16Array(nGrains)
-      const gW0 = new Float32Array(nGrains)
-      const gW1 = new Float32Array(nGrains)
-      const gW2 = new Float32Array(nGrains)
-      const gBright = new Float32Array(nGrains)
-      const gSeed = new Float32Array(nGrains)
-      const gKind = new Float32Array(nGrains)
-      for (let i = 0; i < nGrains; i++) {
-        const a = dv.getUint16(off, true)
-        const b = dv.getUint16(off + 2, true)
-        const c = dv.getUint16(off + 4, true)
-        const w1 = dv.getUint8(off + 6) / 255
-        const w2 = dv.getUint8(off + 7) / 255
-        const w0 = Math.max(0, 1 - w1 - w2)
-        gV0[i] = a; gV1[i] = b; gV2[i] = c
-        gW0[i] = w0; gW1[i] = w1; gW2[i] = w2
-        gBright[i] = dv.getUint8(off + 8) / 255
-        gSeed[i] = dv.getUint8(off + 9) / 255
-        gKind[i] = dv.getUint8(off + 10)
-        off += 12
-      }
-
-      const isDynamic = new Uint8Array(nVerts)
-      for (const key in morphs) {
-        const ids = morphs[key].ids
-        for (let i = 0; i < ids.length; i++) isDynamic[ids[i]] = 1
-      }
-      const dynGrainIdx = []
-      for (let i = 0; i < nGrains; i++) {
-        if (gKind[i] === 0 && (isDynamic[gV0[i]] || isDynamic[gV1[i]] || isDynamic[gV2[i]])) {
-          dynGrainIdx.push(i)
-        }
-      }
-
-      return {
-        nVerts, nIndices, nGrains,
-        basePos, baseNorm, parts, fades, uvs, indices, morphs,
-        gV0, gV1, gV2, gW0, gW1, gW2, gBright, gSeed, gKind,
-        dynGrainIdx: new Uint32Array(dynGrainIdx),
-      }
-    }
-
     function sampleVisemes(t) {
       const z = { jaw: 0, wide: 0, round: 0, press: 0, lift: 0, voice: 0 }
       if (!window.__sachinSpeaking || !sachinAudio || sachinAudio.paused) return z
       if (lipsyncData && Array.isArray(lipsyncData.frames) && lipsyncData.frames.length > 0) {
         const fps = lipsyncData.fps || 40
-        const pos = sachinAudio.currentTime * fps
-        const idx = Math.floor(pos)
-        if (idx < 0 || idx >= lipsyncData.frames.length) return z
-        const fA = lipsyncData.frames[idx]
-        const fB = lipsyncData.frames[Math.min(lipsyncData.frames.length - 1, idx + 1)]
-        const frac = pos - idx
+        const pos = (sachinAudio.currentTime + 0.04) * fps
+        const i = Math.floor(pos)
+        if (i < 0 || i >= lipsyncData.frames.length) return z
+        const fA = lipsyncData.frames[i]
+        const fB = lipsyncData.frames[Math.min(lipsyncData.frames.length - 1, i + 1)]
+        const fr = pos - i
         if (Array.isArray(fA)) {
-          const lerp = k => (fA[k] + (fB[k] - fA[k]) * frac) / 100
-          return { jaw: lerp(0), wide: lerp(1), round: lerp(2), press: lerp(3), lift: lerp(4), voice: lerp(5) }
+          const L = k => (fA[k] + (fB[k] - fA[k]) * fr) / 100
+          return { jaw: L(0), wide: L(1), round: L(2), press: L(3), lift: L(4), voice: L(5) }
         }
-        const m = (fA + (fB - fA) * frac) / 100
+        const m = (fA + (fB - fA) * fr) / 100
         return { jaw: m, wide: m * 0.25, round: m * 0.2, press: 0, lift: m * 0.3, voice: m }
       }
       const w = Math.max(0, 0.5 + 0.5 * Math.sin(t * 11.2) * Math.sin(t * 3.1))
-      return { jaw: w * 0.78, wide: w * 0.2, round: (1 - w) * 0.25, press: 0, lift: w * 0.22, voice: w }
+      return { jaw: w * 0.72, wide: w * 0.2, round: (1 - w) * 0.2, press: 0, lift: w * 0.2, voice: w }
     }
 
-    function sampleBlink(t) {
-      if (reduced) return 0.0
-      if (t >= nextBlinkAt) {
-        blinkStartAt = t
-        if (doubleBlinkPending) {
-          doubleBlinkPending = false
-          nextBlinkAt = t + 3.0 + Math.random() * 1.4
-        } else if (Math.random() < 0.25) {
-          doubleBlinkPending = true
-          nextBlinkAt = t + 0.24
-        } else {
-          nextBlinkAt = t + 3.0 + Math.random() * 1.6
+    function initHolo(buf) {
+      const gl = hCanvas.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        preserveDrawingBuffer: true,
+      })
+      if (!gl) {
+        console.warn('WebGL2 unavailable for point-of-light hologram')
+        return false
+      }
+
+      const dv = new DataView(buf)
+      const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3))
+      if (magic !== 'SHD3') throw new Error('Invalid SHD3 header: ' + magic)
+      const VN = dv.getUint32(4, true)
+      const IN = dv.getUint32(8, true)
+      const MN = dv.getUint32(12, true)
+      const MOVERS = dv.getUint32(16, true)
+      const SN = dv.getUint32(20, true)
+      const TN = dv.getUint32(24, true)
+      const PN = dv.getUint32(28, true)
+      const eyeLX = dv.getFloat32(32, true), eyeLY = dv.getFloat32(36, true)
+      const eyeRX = dv.getFloat32(40, true), eyeRY = dv.getFloat32(44, true)
+
+      const vOff = 48
+      const iOff = vOff + VN * 12
+      const mOff = iOff + IN * 2
+
+      const meshData = new Float32Array(VN * 8)
+      const place = new Float32Array(VN * 3)
+      for (let i = 0; i < VN; i++) {
+        const o = vOff + i * 12
+        const m = i * 8
+        for (let k = 0; k < 3; k++) {
+          const pv = dv.getInt16(o + k * 2, true) / 8192
+          meshData[m + k] = pv
+          place[i * 3 + k] = pv
+          meshData[m + 5 + k] = dv.getInt8(o + 8 + k) / 127
         }
+        meshData[m + 3] = dv.getUint8(o + 6) / 255
+        meshData[m + 4] = dv.getUint8(o + 7) / 255
       }
-      const elapsed = t - blinkStartAt
-      const dur = 0.16
-      if (elapsed >= 0.0 && elapsed <= dur) {
-        return Math.sin((elapsed / dur) * Math.PI)
+      const indices = new Uint16Array(buf.slice(iOff, iOff + IN * 2))
+
+      // Sparse muscle morph targets
+      const muscles = {}
+      let curOff = mOff
+      for (let m = 0; m < MN; m++) {
+        const name = String.fromCharCode(...new Uint8Array(buf, curOff, 8)).replace(/\0+$/, '')
+        const unit = dv.getFloat32(curOff + 8, true)
+        const cnt = dv.getUint32(curOff + 12, true)
+        curOff += 16
+        const ids = new Uint16Array(buf.slice(curOff, curOff + cnt * 2))
+        const move = new Int16Array(buf.slice(curOff + cnt * 2, curOff + cnt * 8))
+        muscles[name] = { unit, ids, move }
+        curOff += cnt * 8
       }
-      return 0.0
+      const sOff = curOff
+      const sheetData = Float32Array.from(new Int16Array(buf.slice(sOff, sOff + SN * 6)), x => x / 8192)
+      const sheetIdx = new Uint16Array(buf.slice(sOff + SN * 6, sOff + SN * 6 + TN * 2))
+      const pOff = sOff + SN * 6 + TN * 2
+
+      // Seeded deterministic PRNG for rings and rising beam dust
+      let seedR = 202612
+      const rnd = () => { seedR = (seedR * 16807) % 2147483647; return seedR / 2147483647 }
+
+      // Stippled surface grains + subtle base projector rings + faint rising beam dust
+      const grainArr = []
+      for (let i = 0; i < PN; i++) {
+        const o = pOff + i * 22
+        grainArr.push(
+          dv.getInt16(o, true) / 8192,
+          dv.getInt16(o + 2, true) / 8192,
+          dv.getInt16(o + 4, true) / 8192,
+          dv.getInt8(o + 14) / 127,
+          dv.getInt8(o + 15) / 127,
+          dv.getInt8(o + 16) / 127,
+          dv.getUint16(o + 6, true),
+          dv.getUint16(o + 8, true),
+          dv.getUint16(o + 10, true),
+          dv.getUint8(o + 18) / 255,
+          dv.getUint8(o + 19) / 255,
+          dv.getUint16(o + 12, true) / 65536,
+          dv.getUint8(o + 17),
+          dv.getUint8(o + 20) / 200
+        )
+      }
+      // Subtle projector base rings (strictly below the neck/chin — ZERO lines over face!)
+      for (let i = 0; i < 2000; i++) {
+        const a = rnd() * 6.283185
+        const r = [0.42, 0.50, 0.62][i % 3] + (rnd() - 0.5) * 0.008
+        grainArr.push(Math.cos(a) * r, -0.82, Math.sin(a) * r, 0, 1, 0, 0, 0, 0, 0, 0, rnd(), 5, 1)
+      }
+      // Faint dust rising in the projector beam
+      for (let i = 0; i < 700; i++) {
+        const a = rnd() * 6.283185
+        const r = 0.08 + rnd() * 0.52
+        grainArr.push(Math.cos(a) * r, -0.82 + rnd() * 1.55, Math.sin(a) * r, 0, 0, 0, 0, 0, 0, 0, 0, rnd(), 6, 1)
+      }
+      const GN = grainArr.length / 14
+
+      // Shaders (strictly pure monochrome white/silver — ZERO color, ZERO skin tone!)
+      const COMMON = `#version 300 es
+precision highp float;
+precision highp int;
+uniform float uTime, uForm, uLevel, uAspect, uPx, uBreath, uMouth;
+uniform vec2 uGaze, uBody, uEyeL, uEyeR;
+uniform vec3 uHead;
+uniform int uMovers;
+uniform highp sampler2D uMoved;
+
+float h1(float q) { return fract(sin(q * 91.7) * 47453.5453); }
+float h2(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float noise2(vec2 q) {
+  vec2 i = floor(q), f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+mat2 spin2(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
+
+void flex(int id, float w, inout vec3 p, inout vec3 n) {
+  if (id < uMovers) {
+    ivec2 tc = ivec2((id % 256) * 2, id / 256);
+    p += w * texelFetch(uMoved, tc, 0).xyz;
+    n += w * texelFetch(uMoved, tc + ivec2(1, 0), 0).xyz;
+  }
+}
+
+vec3 pose(vec3 p) {
+  float k = smoothstep(-0.68, -0.22, p.y);
+  vec3 pivot = vec3(0.0, -0.44, -0.08);
+  vec3 a = uHead * k;
+  p -= pivot;
+  p.xy = spin2(a.z) * p.xy;
+  p.yz = spin2(a.y) * p.yz;
+  p.xz = spin2(a.x) * p.xz;
+  p += pivot;
+  p.y += uBreath * 0.003;
+  vec3 foot = vec3(0.0, -0.95, 0.0);
+  p -= foot;
+  p.yz = spin2(uBody.y) * p.yz;
+  p += foot;
+  p.xz = spin2(uBody.x) * p.xz;
+  return p;
+}
+
+// Flattering ~85mm telephoto perspective — ZERO alien fisheye distortion!
+vec4 proj(vec3 q) {
+  float z = 4.4 - q.z;
+  return vec4(q.x * 4.4 * 1.16 / uAspect, (q.y + 0.03) * 4.4 * 1.16, (z - 4.4) * 0.4 * z, z);
+}
+
+float written(vec3 r, float s) {
+  float front = mix(-1.25, 1.0, uForm);
+  float up = smoothstep(0.0, 0.14, front - r.y + (s - 0.5) * 0.20);
+  float low = smoothstep(-0.80, -0.46, r.y + (s - 0.5) * 0.20 - 0.12 * abs(r.x));
+  return up * low;
+}
+`
+
+      const BODY_V = COMMON + `
+layout(location=0) in vec3 p;
+layout(location=1) in vec2 kind;
+layout(location=2) in vec3 n;
+uniform float uSheet;
+out vec3 r;
+out float strength;
+void main() {
+  r = p;
+  strength = uSheet > 0.5 ? 1.0 : kind.y;
+  vec3 q = p, m = n;
+  if (uSheet < 0.5) flex(gl_VertexID, 1.0, q, m);
+  gl_Position = proj(pose(q));
+}`
+
+      const BODY_F = COMMON + `
+in vec3 r;
+in float strength;
+out vec4 o;
+void main() {
+  if (strength < 0.3 || written(r, noise2(r.xy * 34.0)) < 0.5) discard;
+  o = vec4(0.0, 0.0, 0.0, 1.0);
+}`
+
+      const DUST_V = COMMON + `
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 n;
+layout(location=2) in vec3 ids;
+layout(location=3) in vec2 share;
+layout(location=4) in vec3 k; // seed, kind, light
+out vec4 c;
+void main() {
+  float s = k.x, kind = k.y, light = k.z, size = 1.0;
+  vec3 q = p, m = n;
+  float lum = 0.0;
+  if (kind < 4.5) {
+    if (kind < 3.5) {
+      flex(int(ids.x), 1.0 - share.x - share.y, q, m);
+      flex(int(ids.y), share.x, q, m);
+      flex(int(ids.z), share.y, q, m);
     }
+    float slid = p.y - q.y;
+    if (kind < 0.5) {
+      vec3 L = normalize(vec3(-0.10, 0.52, 0.84));
+      light *= clamp(1.0 + (dot(normalize(m), L) - dot(normalize(n), L)) * 1.35, 0.30, 1.75);
+    }
+    if (kind > 0.5 && kind < 1.5) {
+      vec2 iris = p.x < 0.0 ? uEyeL : uEyeR;
+      q.xy += uGaze * 0.056 * exp(-pow(length(p.xy - iris) / 0.038, 4.0));
+    }
+    if (kind > 1.5 && kind < 2.5) {
+      light *= smoothstep(0.02, 0.16, uMouth) * smoothstep(0.28, 0.42, p.z);
+    }
+    if (kind > 2.5 && kind < 3.5) {
+      light *= smoothstep(0.004, 0.028, slid);
+    }
+    float front = mix(-1.25, 1.0, uForm);
+    float edge = front - p.y + (h1(s * 77.0) - 0.5) * 0.52;
+    float arrive = smoothstep(-0.05, 0.52, edge);
+    float born = arrive * (1.0 - arrive) * 4.0;
 
-    function renderWebGL(head, holoImg) {
-      const gl = hCanvas.getContext('webgl', { alpha: true, antialias: true, depth: true, preserveDrawingBuffer: true })
-      if (!gl) return false
+    // Gentle ethereal lower-neck dissolution (keeps face & hair razor sharp!)
+    float life = fract(uTime * (0.04 + h1(s * 31.0) * 0.06) + s * 9.0);
+    float lost = (1.0 - smoothstep(-0.78, -0.44, p.y - 0.10 * abs(p.x) + (h1(s * 5.0) - 0.5) * 0.24)) * step(h1(s * 41.0), 0.82);
 
-      // Upload Sachin's pure-monochrome holographic portrait texture (RGBA: RGB=light, A=head/hair/neck mask)
-      const holoTex = gl.createTexture()
-      gl.bindTexture(gl.TEXTURE_2D, holoTex)
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, holoImg)
+    float loose = step(0.92, h1(s * 19.0)) * (kind < 1.5 ? 0.35 : 0.90);
+    q += m * loose * (0.008 + 0.024 * h1(s * 29.0)) * (0.6 + 0.4 * sin(uTime * (0.45 + h1(s * 43.0)) + s * 40.0));
+    q += vec3(sin(uTime * (1.0 + h1(s * 3.0) * 1.4) + s * 91.0), cos(uTime * (0.9 + h1(s * 7.0) * 1.4) + s * 57.0), sin(uTime * (1.2 + h1(s * 9.0)) + s * 33.0)) * (kind > 0.5 && kind < 3.5 ? 0.0003 : 0.0009);
+    q += m * uLevel * 0.004 * sin(length(p.xy - vec2(0.0, -0.26)) * 55.0 - uTime * 10.0) * smoothstep(0.50, 0.05, length(p.xy - vec2(0.0, -0.26)));
+    q += vec3((h1(s * 7.0) - 0.5) * 0.6, -0.7 * h1(s * 9.0), (h1(s * 11.0) - 0.3) * 0.8) * (1.0 - arrive) * (1.0 - arrive);
+    q += vec3(sign(p.x) * (0.03 + 0.20 * h1(s * 37.0)), 0.24 * h1(s * 17.0) - 0.05, (h1(s * 21.0) - 0.4) * 0.35) * life * life * lost;
+    q = pose(q);
 
-      const commonRot = `
-        vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
-        vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
-        vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
-        vec4 projectH(vec3 p, float aspect, float dist) {
-          float fov = 2.02;
-          float zCam = dist - p.z;
-          float x = (p.x * fov / zCam) / aspect;
-          float y = (p.y * fov / zCam);
-          float zNdc = clamp((-p.z) / 2.2, -0.98, 0.98);
-          return vec4(x, y, zNdc, 1.0);
+    float twinkle = 0.78 + 0.22 * sin(uTime * (1.4 + h1(s * 47.0) * 3.6) + s * 70.0);
+    float spark = step(0.994, h1(s * 53.0 + floor(uTime * 2.5 + s * 20.0)));
+    float scan = 1.0 + exp(-abs(q.y - (fract(uTime * 0.14) * 2.2 - 1.1)) * 28.0) * 0.45;
+    lum = (0.38 + light * 1.08) * twinkle * scan * (1.0 + spark * 1.6 + born * 0.75);
+    lum *= smoothstep(0.0, 0.12, arrive) * mix(1.0, (1.0 - life) * smoothstep(-0.98, -0.70, p.y), lost);
+    size = (0.78 + h1(s * 23.0) * h1(s * 25.0) * 0.68 + light * 0.28) * (kind > 0.5 && kind < 3.5 ? 0.76 : 1.0) + born * 0.4 + loose * 0.28 + spark * 0.45;
+    gl_Position = proj(q);
+    gl_Position.z -= (0.004 + 0.015 * loose) * gl_Position.w;
+  } else {
+    if (kind < 5.5) {
+      q.xz = spin2(uTime * 0.14 * (fract(s * 37.0) > 0.5 ? 1.0 : -1.0)) * q.xz;
+      lum = (0.12 + 0.24 * uLevel) * smoothstep(0.0, 0.25, uForm);
+      size = 0.95;
+    } else {
+      q.y = -0.82 + mod(p.y + 0.82 + uTime * (0.02 + 0.04 * s), 1.55);
+      q.x += sin(uTime * 0.32 + s * 30.0) * 0.025;
+      lum = 0.16 * s * smoothstep(0.1, 0.5, uForm) * (1.0 - smoothstep(0.25, 1.45, q.y + 0.82));
+      size = 1.1 * s + 0.4;
+    }
+    gl_Position = proj(q);
+  }
+  c = vec4(vec3(lum), 1.0);
+  gl_PointSize = clamp(size * uPx * 4.4 / max(1.0, 4.4 - q.z), 1.0, 4.5);
+}`
+
+      const DUST_F = `#version 300 es
+precision highp float;
+in vec4 c;
+out vec4 o;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  o = vec4(c.rgb * smoothstep(1.0, 0.25, d), 0.0);
+}`
+
+      const QUAD_V = `#version 300 es
+out vec2 uv;
+void main() {
+  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  uv = q;
+  gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0);
+}`
+
+      const BLUR_F = `#version 300 es
+precision highp float;
+in vec2 uv;
+uniform sampler2D tex;
+uniform vec2 dir;
+uniform float cut;
+out vec4 o;
+vec3 get(vec2 q) {
+  vec3 c = texture(tex, q).rgb;
+  return c * smoothstep(cut, cut + 0.7, max(c.r, max(c.g, c.b)) + 0.0001);
+}
+void main() {
+  vec3 s = get(uv) * 0.1964;
+  float w[5] = float[5](0.0, 0.1747, 0.1209, 0.0651, 0.0273);
+  for (int i = 1; i < 5; i++) {
+    s += (get(uv + dir * float(i) * 1.5) + get(uv - dir * float(i) * 1.5)) * w[i];
+  }
+  o = vec4(s, 1.0);
+}`
+
+      const FINAL_F = `#version 300 es
+precision highp float;
+in vec2 uv;
+uniform sampler2D tex, glow, wide;
+uniform float tall, uTime;
+out vec4 o;
+float h2(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec4 mid = texture(tex, uv);
+  vec3 a = mid.rgb;
+  float solid = mid.a;
+  vec3 b = texture(glow, uv).rgb;
+  vec3 g = texture(wide, uv).rgb;
+  float line = 0.94 + 0.06 * sin(uv.y * tall * 2.1);
+  float roll = 0.96 + 0.04 * sin(uv.y * 7.0 - uTime * 2.2);
+  vec3 col = a * 1.18 * line * roll + b * 0.42 + g * 0.42;
+  col *= 0.97 + 0.03 * h2(floor(gl_FragCoord.xy) + fract(uTime) * 91.0);
+  vec2 rim = smoothstep(vec2(0.0), vec2(0.06, 0.04), uv) * smoothstep(vec2(0.0), vec2(0.06, 0.04), 1.0 - uv);
+  col *= rim.x * rim.y;
+  solid *= rim.x * rim.y;
+  // Pure monochrome silver/white filmic tonemap — ZERO color, ZERO skin tone!
+  col = 1.0 - exp(-col * 1.38);
+  float mono = dot(col, vec3(0.30, 0.50, 0.20));
+  vec3 outC = vec3(mono * 0.96, mono * 0.98, mono);
+  float outA = max(mono, solid * 0.34);
+  o = vec4(outC, outA);
+}`
+
+      function compile(kind, srcTxt) {
+        const s = gl.createShader(kind)
+        gl.shaderSource(s, srcTxt)
+        gl.compileShader(s)
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
+        return s
+      }
+      function mkProg(v, f) {
+        const g = gl.createProgram()
+        gl.attachShader(g, compile(gl.VERTEX_SHADER, v))
+        gl.attachShader(g, compile(gl.FRAGMENT_SHADER, f))
+        gl.linkProgram(g)
+        if (!gl.getProgramParameter(g, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(g))
+        return { g, u: new Proxy({}, { get: (o, k) => (k in o ? o[k] : (o[k] = gl.getUniformLocation(g, k))) }) }
+      }
+      const mkBuf = (data, kind = gl.ARRAY_BUFFER) => {
+        const b = gl.createBuffer()
+        gl.bindBuffer(kind, b)
+        gl.bufferData(kind, data, gl.STATIC_DRAW)
+        return b
+      }
+      const mkVao = fill => {
+        const a = gl.createVertexArray()
+        gl.bindVertexArray(a)
+        fill()
+        gl.bindVertexArray(null)
+        return a
+      }
+      const attr = (l, n, stride, off) => {
+        gl.enableVertexAttribArray(l)
+        gl.vertexAttribPointer(l, n, gl.FLOAT, false, stride, off)
+      }
+
+      const fleshP = mkProg(BODY_V, BODY_F)
+      const dustP = mkProg(DUST_V, DUST_F)
+      const blurP = mkProg(QUAD_V, BLUR_F)
+      const finalP = mkProg(QUAD_V, FINAL_F)
+
+      const bodyVao = mkVao(() => {
+        mkBuf(meshData)
+        attr(0, 3, 32, 0)
+        attr(1, 2, 32, 12)
+        attr(2, 3, 32, 20)
+        mkBuf(indices, gl.ELEMENT_ARRAY_BUFFER)
+      })
+      const sheetVao = mkVao(() => {
+        mkBuf(sheetData)
+        attr(0, 3, 0, 0)
+        mkBuf(sheetIdx, gl.ELEMENT_ARRAY_BUFFER)
+      })
+      const grainVao = mkVao(() => {
+        mkBuf(new Float32Array(grainArr))
+        for (const [l, n, o] of [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 2, 36], [4, 3, 44]]) {
+          attr(l, n, 56, o)
         }
-      `
+      })
 
-      const meshVS = `
-        attribute vec3 aPos;
-        attribute vec3 aNorm;
-        attribute vec2 aUv;
-        attribute float aPart;
-        attribute float aFade;
-        uniform float uAspect, uRoll, uYaw, uPitch, uDist;
-        uniform vec3 uBob;
-        varying vec3 vNorm;
-        varying vec3 vViewPos;
-        varying vec2 vUv;
-        varying float vPart;
-        varying float vFade;
-        varying float vWorldY;
-        ${commonRot}
-        void main() {
-          vec3 p = rotZ(aPos, uRoll);
-          p = rotY(p, uYaw);
-          p = rotX(p, uPitch);
-          p += uBob;
-
-          vec3 n = rotZ(aNorm, uRoll);
-          n = rotY(n, uYaw);
-          n = rotX(n, uPitch);
-
-          vNorm = normalize(n);
-          vViewPos = vec3(0.0, 0.0, uDist) - p;
-          vUv = aUv;
-          vPart = aPart;
-          vFade = aFade;
-          vWorldY = aPos.y;
-          gl_Position = projectH(p, uAspect, uDist);
+      // GPU RGBA32F muscle delta + dynamic normal texture
+      const ROWS = Math.ceil(MOVERS / 256)
+      const shifted = new Float32Array(ROWS * 2048)
+      const restN = new Float32Array(MOVERS * 3)
+      const sumN = new Float32Array(MOVERS * 3)
+      const nearTri = []
+      for (let i = 0; i < IN; i += 3) {
+        if (Math.min(indices[i], indices[i + 1], indices[i + 2]) < MOVERS) {
+          nearTri.push(indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3)
         }
-      `
-
-      const meshFS = `
-        precision mediump float;
-        uniform sampler2D uHoloMap;
-        uniform float uTime, uSpeak, uIntro;
-        varying vec3 vNorm;
-        varying vec3 vViewPos;
-        varying vec2 vUv;
-        varying float vPart;
-        varying float vFade;
-        varying float vWorldY;
-        void main() {
-          vec4 map = texture2D(uHoloMap, vUv);
-          float isCavity = smoothstep(4.2, 4.8, vPart);
-          float maskA = mix(map.a * vFade, 1.0, isCavity);
-          if (maskA < 0.05) discard;
-
-          vec3 N = normalize(vNorm);
-          vec3 V = normalize(vViewPos);
-          if (!gl_FrontFacing) N = -N;
-
-          float ndv = max(0.0, dot(N, V));
-          float fresnel = pow(1.0 - ndv, 2.15);
-          float rimEdge = pow(1.0 - ndv, 3.6);
-
-          // Real 3D studio key + soft fill + specular catchlight
-          vec3 L1 = normalize(vec3(0.38, 0.48, 0.78));
-          vec3 L2 = normalize(vec3(-0.68, 0.18, 0.56));
-          float diff1 = max(0.0, dot(N, L1));
-          float diff2 = max(0.0, dot(N, L2)) * 0.28;
-          float shade = 0.54 + 0.52 * diff1 + diff2;
-
-          // Pure monochrome Sachin portrait fused with crisp 3D studio light & outer rim glow (dampened on upper forehead seam)
-          float texLum = map.r;
-          float rimDamp = mix(smoothstep(0.28, 0.42, vUv.y), 1.0, step(0.5, vPart));
-          float lum = texLum * shade + fresnel * (0.14 + 0.16 * texLum) * (0.45 + 0.55 * rimDamp) + rimEdge * 0.34 * rimDamp;
-
-          // Subtle holographic scanlines + gentle upward luminous sweep
-          float micro = 0.93 + 0.07 * sin(gl_FragCoord.y * 1.55 - uTime * 2.8);
-          float bandY = fract(uTime * 0.22) * 2.2 - 1.1;
-          float sweep = smoothstep(0.08, 0.0, abs(vWorldY - bandY));
-          lum = lum * micro + sweep * (0.14 + 0.08 * uSpeak) * (0.35 + 0.65 * texLum);
-
-          // Recessed mouth cavity stays pitch-dark (zero bright tongue or closed-lip ghost!)
-          lum = mix(clamp(lum, 0.0, 1.0), 0.015, isCavity * 0.98);
-          float alpha = mix(maskA * (0.76 + 0.22 * fresnel), 0.98, isCavity) * uIntro;
-          gl_FragColor = vec4(vec3(lum), clamp(alpha, 0.0, 1.0));
+      }
+      function calcNormals(to) {
+        to.fill(0)
+        const M = MOVERS * 3
+        for (let i = 0; i < nearTri.length; i += 3) {
+          const a = nearTri[i], b = nearTri[i + 1], c = nearTri[i + 2]
+          const x = place[b] - place[a], y = place[b + 1] - place[a + 1], z = place[b + 2] - place[a + 2]
+          const u = place[c] - place[a], v = place[c + 1] - place[a + 1], w = place[c + 2] - place[a + 2]
+          const nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u
+          if (a < M) { to[a] += nx; to[a + 1] += ny; to[a + 2] += nz }
+          if (b < M) { to[b] += nx; to[b + 1] += ny; to[b + 2] += nz }
+          if (c < M) { to[c] += nx; to[c + 1] += ny; to[c + 2] += nz }
         }
-      `
+        for (let i = 0; i < M; i += 3) {
+          const l = Math.hypot(to[i], to[i + 1], to[i + 2]) || 1
+          to[i] /= l; to[i + 1] /= l; to[i + 2] /= l
+        }
+      }
+      calcNormals(restN)
 
-      const grainVS = `
-        attribute vec3 aPos;
-        attribute vec3 aNorm;
-        attribute float aBright;
-        attribute float aSeed;
-        attribute float aKind;
-        uniform float uTime, uAspect, uDpr, uRoll, uYaw, uPitch, uDist, uSpeak, uMouth, uIntro;
-        uniform vec3 uBob;
-        varying float vAlpha;
-        varying float vLight;
-        varying float vSeed;
-        varying float vKind;
-        ${commonRot}
-        void main() {
-          float isHalo = step(0.5, aKind) * step(aKind, 1.5);
-          float isPulse = step(1.5, aKind);
-          float isSurf = 1.0 - step(0.5, aKind);
-          vec3 p = aPos;
-          float light = 0.0;
-          float alpha = 1.0;
+      const movedTex = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, movedTex)
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 512, ROWS)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
 
-          if (isHalo > 0.5) {
-            // 3 delicate tilted counter-rotating 3D orbital rings around the floating head
-            float k = floor(fract(aSeed * 19.37) * 3.0);
-            float speed = (0.50 + k * 0.16) * (k == 1.0 ? -1.0 : 1.0);
-            float an = fract(aSeed * 73.11) * 6.28318 + uTime * speed;
-            float r = 0.96 + k * 0.10;
-            vec3 h = vec3(cos(an) * r, sin(an) * r * (k == 0.0 ? 0.22 : 0.42), sin(an) * r * 0.85);
-            if (k == 2.0) h = vec3(h.y * 1.04, h.x * 0.92, h.z);
-            p = rotY(rotX(h, 0.15), uYaw * 0.35);
-            light = 0.25 + 0.75 * smoothstep(0.75, 1.0, fract(an * 0.3183 - uTime * 0.32));
-            alpha = (0.28 + 0.42 * light) * uIntro;
-          } else if (isPulse > 0.5) {
-            // Subtle expanding vocal energy rings radiating below the neck while speaking
-            float phase = fract(uTime * 0.78 + floor(aSeed * 2.0) * 0.5);
-            float pr = 0.36 + phase * 0.90;
-            float an = aSeed * 6.28318 + uTime * 0.55;
-            p = vec3(cos(an) * pr, -0.78 + phase * 0.14, sin(an) * pr);
-            alpha = (1.0 - phase) * (uSpeak * 0.58 + uMouth * 0.30) * uIntro;
-            light = 0.8;
-          } else {
-            // Surface light-grains riding on the 3D triangles (+0.008 normal offset avoids Z-fighting!)
-            p += aNorm * 0.008;
-            p = rotZ(p, uRoll);
-            p = rotY(p, uYaw);
-            p = rotX(p, uPitch);
-            p += uBob;
-
-            float shimmer = 0.72 + 0.28 * sin(uTime * 2.4 + aSeed * 43.0);
-            float bandY = fract(uTime * 0.22) * 2.2 - 1.1;
-            light = smoothstep(0.09, 0.0, abs(aPos.y - bandY)) * 0.82 + uSpeak * 0.14;
-            alpha = aBright * shimmer * (0.26 + 0.28 * light) * uIntro;
+      function pullMuscles(fState) {
+        shifted.fill(0)
+        for (const k in fState) {
+          const w = fState[k]
+          const mu = muscles[k]
+          if (!mu || Math.abs(w) < 0.002) continue
+          const f = w * mu.unit
+          for (let i = 0; i < mu.ids.length; i++) {
+            const o = mu.ids[i] * 8
+            shifted[o] += mu.move[i * 3] * f
+            shifted[o + 1] += mu.move[i * 3 + 1] * f
+            shifted[o + 2] += mu.move[i * 3 + 2] * f
           }
-
-          // Smooth arrival convergence on initial load
-          vec3 far = normalize(vec3(sin(aSeed * 311.0), cos(aSeed * 173.0), sin(aSeed * 517.0))) * 2.4;
-          float arrive = clamp(uIntro * 1.45 - fract(aSeed * 11.3) * 0.45, 0.0, 1.0);
-          arrive = 1.0 - pow(1.0 - arrive, 3.0);
-          p = mix(far, p, arrive);
-
-          gl_Position = projectH(p, uAspect, uDist);
-          float d = max(1.0, uDist - p.z);
-          float sz = isSurf > 0.5 ? mix(0.95, 1.85, aBright) : (isHalo > 0.5 ? 1.40 : 1.85);
-          gl_PointSize = clamp(uDpr * (sz + light * 0.45) * 2.55 / d, 1.0, 3.2);
-
-          vSeed = aSeed;
-          vLight = clamp(light, 0.0, 1.0);
-          vKind = aKind;
-          vAlpha = clamp(alpha, 0.0, 0.92);
         }
-      `
-
-      const grainFS = `
-        precision mediump float;
-        varying float vAlpha;
-        varying float vLight;
-        varying float vSeed;
-        varying float vKind;
-        void main() {
-          float d = length(gl_PointCoord - 0.5) * 2.0;
-          if (d > 1.0) discard;
-          float lum = mix(0.84, 1.0, vLight);
-          float a = smoothstep(1.0, 0.16, d) * vAlpha;
-          gl_FragColor = vec4(vec3(lum), a);
+        for (let i = 0; i < MOVERS; i++) {
+          place[i * 3] = meshData[i * 8] + shifted[i * 8]
+          place[i * 3 + 1] = meshData[i * 8 + 1] + shifted[i * 8 + 1]
+          place[i * 3 + 2] = meshData[i * 8 + 2] + shifted[i * 8 + 2]
         }
-      `
-
-      function compile(type, src) {
-        const sh = gl.createShader(type)
-        gl.shaderSource(sh, src)
-        gl.compileShader(sh)
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.warn('shader compile:', gl.getShaderInfoLog(sh))
+        calcNormals(sumN)
+        for (let i = 0; i < MOVERS; i++) {
+          shifted[i * 8 + 4] = sumN[i * 3] - restN[i * 3]
+          shifted[i * 8 + 5] = sumN[i * 3 + 1] - restN[i * 3 + 1]
+          shifted[i * 8 + 6] = sumN[i * 3 + 2] - restN[i * 3 + 2]
         }
-        return sh
-      }
-      function makeProg(vs, fs) {
-        const p = gl.createProgram()
-        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs))
-        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs))
-        gl.linkProgram(p)
-        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-          console.warn('program link:', gl.getProgramInfoLog(p))
-          return null
-        }
-        return p
+        gl.activeTexture(gl.TEXTURE7)
+        gl.bindTexture(gl.TEXTURE_2D, movedTex)
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, ROWS, gl.RGBA, gl.FLOAT, shifted)
+        gl.activeTexture(gl.TEXTURE0)
       }
 
-      const meshProg = makeProg(meshVS, meshFS)
-      const grainProg = makeProg(grainVS, grainFS)
-      if (!meshProg || !grainProg) return false
-
-      // Dynamic CPU vertex array updated by MakeHuman facial morphs
-      const curPos = new Float32Array(head.basePos)
-      const meshPosBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshPosBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, curPos, gl.DYNAMIC_DRAW)
-
-      const meshNormBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshNormBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.baseNorm, gl.STATIC_DRAW)
-
-      const meshUvBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshUvBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.uvs, gl.STATIC_DRAW)
-
-      const meshPartBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshPartBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.parts, gl.STATIC_DRAW)
-
-      const meshFadeBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshFadeBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.fades, gl.STATIC_DRAW)
-
-      const idxBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf)
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, head.indices, gl.STATIC_DRAW)
-
-      // Grain buffers
-      const gPos = new Float32Array(head.nGrains * 3)
-      const gNorm = new Float32Array(head.nGrains * 3)
-      function updateGrainIndex(i) {
-        if (head.gKind[i] !== 0) return
-        const a = head.gV0[i] * 3, b = head.gV1[i] * 3, c = head.gV2[i] * 3
-        const w0 = head.gW0[i], w1 = head.gW1[i], w2 = head.gW2[i]
-        gPos[i * 3 + 0] = curPos[a] * w0 + curPos[b] * w1 + curPos[c] * w2
-        gPos[i * 3 + 1] = curPos[a + 1] * w0 + curPos[b + 1] * w1 + curPos[c + 1] * w2
-        gPos[i * 3 + 2] = curPos[a + 2] * w0 + curPos[b + 2] * w1 + curPos[c + 2] * w2
-        gNorm[i * 3 + 0] = head.baseNorm[a] * w0 + head.baseNorm[b] * w1 + head.baseNorm[c] * w2
-        gNorm[i * 3 + 1] = head.baseNorm[a + 1] * w0 + head.baseNorm[b + 1] * w1 + head.baseNorm[c + 1] * w2
-        gNorm[i * 3 + 2] = head.baseNorm[a + 2] * w0 + head.baseNorm[b + 2] * w1 + head.baseNorm[c + 2] * w2
+      // FBOs for MSAA + 2-scale Gaussian holographic bloom
+      const halfFmt = gl.getExtension('EXT_color_buffer_float') ? gl.RGBA16F : gl.RGBA8
+      const mkTarget = () => ({ f: gl.createFramebuffer(), x: gl.createTexture(), w: 1, h: 1 })
+      const full = mkTarget(), bA = mkTarget(), bB = mkTarget(), bC = mkTarget(), bD = mkTarget()
+      const multi = { f: gl.createFramebuffer(), c: gl.createRenderbuffer(), d: gl.createRenderbuffer() }
+      function allocTarget(o, w, h) {
+        w = Math.max(1, w); h = Math.max(1, h)
+        o.w = w; o.h = h
+        gl.bindTexture(gl.TEXTURE_2D, o.x)
+        gl.texImage2D(gl.TEXTURE_2D, 0, halfFmt, w, h, 0, gl.RGBA, halfFmt === gl.RGBA8 ? gl.UNSIGNED_BYTE : gl.HALF_FLOAT, null)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, o.f)
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, o.x, 0)
       }
-      for (let i = 0; i < head.nGrains; i++) updateGrainIndex(i)
-
-      const gPosBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, gPosBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, gPos, gl.DYNAMIC_DRAW)
-
-      const gNormBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, gNormBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, gNorm, gl.STATIC_DRAW)
-
-      const gBrightBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, gBrightBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.gBright, gl.STATIC_DRAW)
-
-      const gSeedBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, gSeedBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.gSeed, gl.STATIC_DRAW)
-
-      const gKindBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, gKindBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.gKind, gl.STATIC_DRAW)
-
-      // Attribute & uniform locations
-      const mLoc = {
-        aPos: gl.getAttribLocation(meshProg, 'aPos'),
-        aNorm: gl.getAttribLocation(meshProg, 'aNorm'),
-        aUv: gl.getAttribLocation(meshProg, 'aUv'),
-        aPart: gl.getAttribLocation(meshProg, 'aPart'),
-        aFade: gl.getAttribLocation(meshProg, 'aFade'),
-        uAspect: gl.getUniformLocation(meshProg, 'uAspect'),
-        uRoll: gl.getUniformLocation(meshProg, 'uRoll'),
-        uYaw: gl.getUniformLocation(meshProg, 'uYaw'),
-        uPitch: gl.getUniformLocation(meshProg, 'uPitch'),
-        uDist: gl.getUniformLocation(meshProg, 'uDist'),
-        uBob: gl.getUniformLocation(meshProg, 'uBob'),
-        uTime: gl.getUniformLocation(meshProg, 'uTime'),
-        uSpeak: gl.getUniformLocation(meshProg, 'uSpeak'),
-        uIntro: gl.getUniformLocation(meshProg, 'uIntro'),
-        uHoloMap: gl.getUniformLocation(meshProg, 'uHoloMap'),
-      }
-      const gLoc = {
-        aPos: gl.getAttribLocation(grainProg, 'aPos'),
-        aNorm: gl.getAttribLocation(grainProg, 'aNorm'),
-        aBright: gl.getAttribLocation(grainProg, 'aBright'),
-        aSeed: gl.getAttribLocation(grainProg, 'aSeed'),
-        aKind: gl.getAttribLocation(grainProg, 'aKind'),
-        uTime: gl.getUniformLocation(grainProg, 'uTime'),
-        uAspect: gl.getUniformLocation(grainProg, 'uAspect'),
-        uDpr: gl.getUniformLocation(grainProg, 'uDpr'),
-        uRoll: gl.getUniformLocation(grainProg, 'uRoll'),
-        uYaw: gl.getUniformLocation(grainProg, 'uYaw'),
-        uPitch: gl.getUniformLocation(grainProg, 'uPitch'),
-        uDist: gl.getUniformLocation(grainProg, 'uDist'),
-        uBob: gl.getUniformLocation(grainProg, 'uBob'),
-        uSpeak: gl.getUniformLocation(grainProg, 'uSpeak'),
-        uMouth: gl.getUniformLocation(grainProg, 'uMouth'),
-        uIntro: gl.getUniformLocation(grainProg, 'uIntro'),
-      }
-
-      // Smooth spring state for muscles
-      const muscleNames = ['jaw', 'wide', 'round', 'press', 'lift', 'smile', 'blink_l', 'blink_r', 'brow_l', 'brow_r']
-      const mCur = {}
-      muscleNames.forEach(k => { mCur[k] = 0 })
-
       let dpr = 1
-      let startMs = null
-      let lastMs = null
-      let gazeX = 0, gazeY = 0
-      let hopX = 0, hopY = 0, nextHopAt = 1.2
-
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2)
-        const w = Math.max(1, Math.round(hCanvas.clientWidth * dpr))
-        const h = Math.max(1, Math.round(hCanvas.clientHeight * dpr))
-        if (hCanvas.width !== w || hCanvas.height !== h) {
-          hCanvas.width = w
-          hCanvas.height = h
-        }
-        gl.viewport(0, 0, hCanvas.width, hCanvas.height)
+        const W = Math.max(64, Math.round(hCanvas.clientWidth * dpr))
+        const H = Math.max(64, Math.round(hCanvas.clientHeight * dpr))
+        if (hCanvas.width === W && hCanvas.height === H) return
+        hCanvas.width = W; hCanvas.height = H
+        allocTarget(full, W, H)
+        allocTarget(bA, W >> 2, H >> 2)
+        allocTarget(bB, W >> 2, H >> 2)
+        allocTarget(bC, W >> 4, H >> 4)
+        allocTarget(bD, W >> 4, H >> 4)
+        const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES))
+        gl.bindFramebuffer(gl.FRAMEBUFFER, multi.f)
+        gl.bindRenderbuffer(gl.RENDERBUFFER, multi.c)
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, halfFmt, W, H)
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, multi.c)
+        gl.bindRenderbuffer(gl.RENDERBUFFER, multi.d)
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, W, H)
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, multi.d)
       }
       resize()
       window.addEventListener('resize', resize, { passive: true })
 
-      function applyMorphs() {
-        curPos.set(head.basePos)
-        for (const name of muscleNames) {
-          const w = mCur[name]
-          if (w < 0.002) continue
-          const mo = head.morphs[name]
-          if (!mo) continue
-          const ids = mo.ids, dl = mo.deltas
-          for (let i = 0; i < mo.count; i++) {
-            const v3 = ids[i] * 3
-            curPos[v3 + 0] += w * dl[i * 3 + 0]
-            curPos[v3 + 1] += w * dl[i * 3 + 1]
-            curPos[v3 + 2] += w * dl[i * 3 + 2]
-          }
-        }
+      const bindTex = (slot, obj) => { gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, obj.x); return slot }
+      const bindPass = (o, prog) => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null)
+        gl.viewport(0, 0, o ? o.w : hCanvas.width, o ? o.h : hCanvas.height)
+        gl.useProgram(prog.g)
+        gl.clearColor(0, 0, 0, 0)
+        gl.clear(gl.COLOR_BUFFER_BIT)
       }
 
-      function draw(ms) {
+      // Acting state (damped-spring lips, living brows/smile, natural eye gaze + blinks!)
+      const muscleNames = Object.keys(muscles)
+      const faceState = {}
+      muscleNames.forEach(k => { faceState[k] = 0 })
+      const LIPS = ['jaw', 'wide', 'round', 'press', 'lift']
+      const QUICK = [21, 24, 22, 46, 26]
+      const lipFlow = LIPS.map(() => [0, 0])
+      let formVal = reduced ? 1.0 : 0.0
+      let stress = 0.0, hushed = 0.0, levelVal = 0.0
+      let eyeX = 0, eyeY = 0, hopX = 0, hopY = 0, nextHop = 1.0
+      let blinkAt = -9.0, nextBlink = 2.2 + Math.random() * 1.4
+      let headPose = [0, 0, 0], headVel = [0, 0, 0]
+      let startMs = null, lastMs = null
+
+      function setUniforms(prog, t, aspect, pxScale, breath, mouth, eyeGx, eyeGy, hVec, bVec) {
+        gl.useProgram(prog.g)
+        const u = prog.u
+        gl.uniform1f(u.uTime, t)
+        gl.uniform1f(u.uForm, formVal)
+        gl.uniform1f(u.uLevel, levelVal)
+        gl.uniform1f(u.uAspect, aspect)
+        gl.uniform1f(u.uPx, pxScale)
+        gl.uniform1f(u.uBreath, breath)
+        gl.uniform1f(u.uMouth, mouth)
+        gl.uniform2f(u.uGaze, eyeGx, eyeGy)
+        gl.uniform2f(u.uBody, bVec[0], bVec[1])
+        gl.uniform2f(u.uEyeL, eyeLX, eyeLY)
+        gl.uniform2f(u.uEyeR, eyeRX, eyeRY)
+        gl.uniform3f(u.uHead, hVec[0], hVec[1], hVec[2])
+        gl.uniform1i(u.uMovers, MOVERS)
+        gl.activeTexture(gl.TEXTURE7)
+        gl.bindTexture(gl.TEXTURE_2D, movedTex)
+        gl.uniform1i(u.uMoved, 7)
+        gl.activeTexture(gl.TEXTURE0)
+      }
+
+      function frame(ms) {
         if (startMs === null) startMs = ms
         const dt = lastMs === null ? 0.016 : Math.min(0.05, (ms - lastMs) / 1000)
         lastMs = ms
         const t = reduced ? 2.4 : (ms - startMs) / 1000
-        const intro = reduced ? 1.0 : Math.min(1.0, t / 1.15)
+
+        // Smooth projector arrival from bottom up
+        formVal = reduced ? 1.0 : Math.min(1.0, formVal + 0.85 * dt)
 
         rotX += (targetRotX - rotX) * 0.09
         rotY += (targetRotY - rotY) * 0.09
         if (noticeTimer > 0) noticeTimer = Math.max(0, noticeTimer - dt)
-        const goalNotice = (noticeTimer > 0 || window.__sachinSpeaking) ? 1.0 : 0.0
-        noticeAmp += (goalNotice - noticeAmp) * 0.08
-        const goalSpeak = window.__sachinSpeaking ? 1.0 : 0.0
-        speakAmp += (goalSpeak - speakAmp) * 0.14
 
-        // Multi-viseme MakeHuman muscles driven by Achird audio
         const vis = sampleVisemes(t)
-        const blink = (debugPose && debugPose.blink !== null) ? debugPose.blink : sampleBlink(t)
-        const jawGoal = (debugPose && debugPose.mouth !== null) ? debugPose.mouth : Math.min(0.95, vis.jaw * 1.05)
-        const wideGoal = (debugPose && debugPose.mouth !== null) ? 0.16 * debugPose.mouth : vis.wide * 0.65
-        const roundGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.round * 0.65
-        const pressGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.press * 0.78
-        const liftGoal = (debugPose && debugPose.mouth !== null) ? 0.25 * debugPose.mouth : vis.lift * 0.58
-        const smileGoal = Math.max(0.04, 0.16 + 0.05 * Math.sin(t * 0.45) - roundGoal * 0.14 - pressGoal * 0.12)
-        const browGoal = Math.min(1.0, vis.voice * 0.55 + noticeAmp * 0.25 + (debugPose && debugPose.mouth !== null ? 0.25 : 0))
+        const speaking = !!window.__sachinSpeaking
+        const vAmp = speaking ? vis.voice : 0
+        stress += (vAmp - stress) * (1 - Math.exp(-(vAmp > stress ? 7.0 : 1.8) * dt))
+        hushed = vAmp < 0.12 ? hushed + dt : 0
+        levelVal += (Math.min(1.0, vAmp * 1.25) - levelVal) * Math.min(1.0, dt * 11.0)
 
-        const lerpRate = (cur, goal, spd) => cur + (goal - cur) * (1 - Math.exp(-spd * dt))
-        mCur.jaw = debugPose && debugPose.mouth !== null ? jawGoal : lerpRate(mCur.jaw, jawGoal, 22)
-        mCur.wide = lerpRate(mCur.wide, wideGoal, 24)
-        mCur.round = lerpRate(mCur.round, roundGoal, 22)
-        mCur.press = lerpRate(mCur.press, pressGoal, 36)
-        mCur.lift = lerpRate(mCur.lift, liftGoal, 24)
-        mCur.smile = lerpRate(mCur.smile, smileGoal, 7)
-        mCur.blink_l = debugPose && debugPose.blink !== null ? blink : blink
-        mCur.blink_r = mCur.blink_l
-        mCur.brow_l = lerpRate(mCur.brow_l, browGoal, 10)
-        mCur.brow_r = lerpRate(mCur.brow_r, browGoal * 0.92, 10)
-
-        mouthAmp = Math.min(1.0, mCur.jaw + mCur.lift * 0.35)
-        blinkAmp = blink
-        browAmp = mCur.brow_l
-
-        applyMorphs()
-        for (let k = 0; k < head.dynGrainIdx.length; k++) {
-          updateGrainIndex(head.dynGrainIdx[k])
+        // Subtle warm host mood + living micro-expressions
+        const want = {}
+        muscleNames.forEach(k => { want[k] = 0 })
+        want.smile = 0.14 + 0.04 * Math.sin(t * 0.42)
+        want.squint = Math.max(0, want.smile - 0.12) * 0.35
+        want.brow_l = 0.05 * Math.sin(t * 0.61 + 2.0) + 0.04 + stress * 0.32
+        want.brow_r = 0.04 * Math.sin(t * 0.57 + 1.0) + 0.03 + stress * 0.26
+        want.widen = speaking ? stress * 0.14 : 0.06
+        for (const k of muscleNames) {
+          faceState[k] += (want[k] - faceState[k]) * (1 - Math.exp(-6.0 * dt))
         }
+        const nowM = { ...faceState }
 
-        // Upload morphed vertices & surface grains
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshPosBuf)
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, curPos)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gPosBuf)
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, gPos)
+        // Damped-spring lip-sync muscles
+        LIPS.forEach((k, i) => {
+          const goal = (debugPose && debugPose.mouth !== null)
+            ? (k === 'jaw' ? debugPose.mouth : (k === 'lift' ? debugPose.mouth * 0.28 : 0))
+            : (speaking ? vis[k] * (k === 'jaw' ? 0.85 : 0.72) : 0)
+          const f = lipFlow[i], w = QUICK[i]
+          const y = f[0] - goal, j = f[1] + w * y, e = Math.exp(-w * dt)
+          f[0] = f[0] - y + (y + j * dt) * e
+          f[1] = (f[1] - w * j * dt) * e
+          nowM[k] = (nowM[k] || 0) * (speaking ? 0.5 : 1.0) + Math.max(0, f[0])
+        })
+        if (debugPose && debugPose.mouth !== null) nowM.jaw = debugPose.mouth
+        nowM.smile *= Math.max(0.2, 1.0 - 0.45 * lipFlow[2][0] - 0.30 * lipFlow[3][0])
 
-        // Subtle natural eye micro-saccades + gaze tracking visitor
-        if (t >= nextHopAt) {
-          nextHopAt = t + 0.7 + Math.random() * 1.4
+        // Natural gaze tracking + micro-saccades + blinking
+        if (t > nextHop) {
+          nextHop = t + 0.6 + Math.random() * 1.5
           hopX = (Math.random() - 0.5) * 0.05
           hopY = (Math.random() - 0.5) * 0.035
         }
-        const gxGoal = Math.max(-0.34, Math.min(0.34, rotX * 0.45 + hopX))
-        const gyGoal = Math.max(-0.22, Math.min(0.22, -rotY * 0.35 + hopY))
-        gazeX = lerpRate(gazeX, gxGoal, 20)
-        gazeY = lerpRate(gazeY, gyGoal, 20)
-        const eyeFwd = [
-          Math.sin(gazeX) * Math.cos(gazeY),
-          Math.sin(gazeY),
-          Math.cos(gazeX) * Math.cos(gazeY),
-        ]
+        const gRate = 1 - Math.exp(-24 * dt)
+        eyeX += (Math.max(-0.55, Math.min(0.55, rotX * 0.75 + hopX)) - eyeX) * gRate
+        eyeY += (Math.max(-0.38, Math.min(0.38, -rotY * 0.55 + hopY)) - eyeY) * gRate
 
-        // Expressive 3D head turns + speaking cadence nod + gentle floating bob
-        const autoYaw = Math.sin(t * 0.62) * 0.24 + Math.sin(t * 0.27) * 0.09
-        const autoPitch = Math.sin(t * 0.44) * 0.06 - speakAmp * Math.sin(t * 4.0) * 0.045
-        const roll = debugPose ? 0.0 : (Math.sin(t * 0.52) * 0.04 + speakAmp * Math.sin(t * 2.5) * 0.03)
-        const yaw = debugPose ? debugPose.yaw : (rotX + autoYaw * (1.0 - noticeAmp * 0.35))
-        const pitch = debugPose ? debugPose.pitch : (rotY + autoPitch)
-        const bobX = debugPose ? 0.0 : Math.sin(t * 0.68) * 0.02
-        const bobY = debugPose ? 0.0 : Math.sin(t * 1.35) * 0.035
-        const dist = 2.68 - noticeAmp * 0.12
+        if (speaking && hushed > 0.16 && hushed < 0.16 + dt * 1.5 && t - blinkAt > 1.5) nextBlink = t
+        if (t >= nextBlink) { blinkAt = t; nextBlink = t + 2.0 + Math.random() * 3.2 }
+        const bt = t - blinkAt
+        const lid = bt < 0.07 ? bt / 0.07 : (bt < 0.10 ? 1.0 : Math.max(0.0, 1.0 - (bt - 0.10) / 0.16))
+        const shut = (debugPose && debugPose.blink !== null) ? debugPose.blink : (lid * lid * (3.0 - 2.0 * lid))
+        nowM.blink_l = Math.min(1.0, Math.max(nowM.blink_l, shut))
+        nowM.blink_r = Math.min(1.0, Math.max(nowM.blink_r, shut))
+        nowM.widen = (nowM.widen || 0) * (1.0 - shut)
+
+        pullMuscles(nowM)
+        const mouthVal = Math.min(1.0, nowM.jaw + nowM.lift * 0.45)
+
+        // Smooth expressive 3D head turn & speaking cadence nod
+        const hGoal = debugPose
+          ? [debugPose.yaw, debugPose.pitch, 0.0]
+          : [
+              rotX + Math.sin(t * 0.53) * 0.045 + (speaking ? Math.sin(t * 1.1) * 0.03 : 0),
+              rotY + Math.sin(t * 0.71 + 1.0) * 0.025 - stress * 0.065,
+              Math.sin(t * 0.41 + 2.0) * 0.025 + (speaking ? Math.sin(t * 0.83 + 1.0) * 0.03 : 0),
+            ]
+        for (let k = 0; k < 3; k++) {
+          headVel[k] += ((hGoal[k] - headPose[k]) * 30.0 - headVel[k] * 8.8) * dt
+          headPose[k] += headVel[k] * dt
+        }
+        const breath = Math.sin(t * 1.5) + 0.25 * Math.sin(t * 3.0)
+        const bodyVec = debugPose ? [debugPose.yaw * 0.22, 0.0] : [rotX * 0.22, speaking ? 0.025 : 0.0]
 
         window.__sachinRot = { x: rotX, y: rotY }
-        window.__sachinPos = { x: bobX, y: bobY }
-        window.__sachinMouth = mouthAmp
-        window.__sachinBlink = blinkAmp
+        window.__sachinPos = { x: headPose[0] * 0.02, y: breath * 0.003 }
+        window.__sachinMouth = mouthVal
+        window.__sachinBlink = shut
 
         if (holoStatusText) {
-          const next = window.__sachinSpeaking
-            ? 'SPEAKING'
-            : (noticeTimer > 0 ? 'TRACKING VISITOR' : 'VISITOR DETECTED')
+          const next = speaking ? 'SPEAKING' : (noticeTimer > 0 ? 'TRACKING VISITOR' : 'VISITOR DETECTED')
           if (holoStatusText.textContent !== next) holoStatusText.textContent = next
         }
 
         const aspect = hCanvas.width / Math.max(1, hCanvas.height)
-        gl.clearColor(0, 0, 0, 0)
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+        const pxScale = hCanvas.height / 540
 
-        // PASS 0: Depth-only pre-pass — guarantees ZERO X-ray bleed from inner mouth bag or eye sockets!
+        // PASS 1: Invisible black depth-occluding relief + muscle face mesh into MSAA FBO
+        gl.bindFramebuffer(gl.FRAMEBUFFER, multi.f)
+        gl.viewport(0, 0, hCanvas.width, hCanvas.height)
+        gl.clearColor(0, 0, 0, 0)
         gl.enable(gl.DEPTH_TEST)
         gl.depthMask(true)
         gl.depthFunc(gl.LEQUAL)
-        gl.enable(gl.CULL_FACE)
-        gl.cullFace(gl.BACK)
         gl.disable(gl.BLEND)
-        gl.colorMask(false, false, false, false)
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-        gl.useProgram(meshProg)
-        gl.activeTexture(gl.TEXTURE0)
-        gl.bindTexture(gl.TEXTURE_2D, holoTex)
-        gl.uniform1i(mLoc.uHoloMap, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshPosBuf); gl.enableVertexAttribArray(mLoc.aPos); gl.vertexAttribPointer(mLoc.aPos, 3, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshNormBuf); gl.enableVertexAttribArray(mLoc.aNorm); gl.vertexAttribPointer(mLoc.aNorm, 3, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshUvBuf); gl.enableVertexAttribArray(mLoc.aUv); gl.vertexAttribPointer(mLoc.aUv, 2, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshPartBuf); gl.enableVertexAttribArray(mLoc.aPart); gl.vertexAttribPointer(mLoc.aPart, 1, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshFadeBuf); gl.enableVertexAttribArray(mLoc.aFade); gl.vertexAttribPointer(mLoc.aFade, 1, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf)
+        if (formVal > 0.02) {
+          setUniforms(fleshP, t, aspect, pxScale, breath, mouthVal, eyeX, eyeY, headPose, bodyVec)
+          gl.uniform1f(fleshP.u.uSheet, 1.0)
+          gl.uniform1i(fleshP.u.uMovers, 0)
+          gl.bindVertexArray(sheetVao)
+          gl.drawElements(gl.TRIANGLES, TN, gl.UNSIGNED_SHORT, 0)
 
-        gl.uniform1f(mLoc.uAspect, aspect)
-        gl.uniform1f(mLoc.uRoll, roll)
-        gl.uniform1f(mLoc.uYaw, yaw)
-        gl.uniform1f(mLoc.uPitch, pitch)
-        gl.uniform1f(mLoc.uDist, dist)
-        gl.uniform3f(mLoc.uBob, bobX, bobY, 0.0)
-        gl.uniform1f(mLoc.uTime, t)
-        gl.uniform1f(mLoc.uSpeak, speakAmp)
-        gl.uniform1f(mLoc.uIntro, intro)
-        gl.drawElements(gl.TRIANGLES, head.nIndices, gl.UNSIGNED_SHORT, 0)
+          gl.clear(gl.DEPTH_BUFFER_BIT)
+          gl.enable(gl.POLYGON_OFFSET_FILL)
+          gl.polygonOffset(1, 2)
+          gl.uniform1f(fleshP.u.uSheet, 0.0)
+          gl.uniform1i(fleshP.u.uMovers, MOVERS)
+          gl.bindVertexArray(bodyVao)
+          gl.drawElements(gl.TRIANGLES, IN, gl.UNSIGNED_SHORT, 0)
+          gl.disable(gl.POLYGON_OFFSET_FILL)
+        }
 
-        // PASS 1: Closest-surface translucent 3D monochrome hologram mesh (zero internal ghosting!)
-        gl.colorMask(true, true, true, true)
+        // PASS 2: Pure monochrome points of light (depth-occluded, additive)
         gl.depthMask(false)
-        gl.depthFunc(gl.EQUAL)
         gl.enable(gl.BLEND)
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-        gl.drawElements(gl.TRIANGLES, head.nIndices, gl.UNSIGNED_SHORT, 0)
+        gl.blendFunc(gl.ONE, gl.ONE)
+        setUniforms(dustP, t, aspect, pxScale, breath, mouthVal, eyeX, eyeY, headPose, bodyVec)
+        gl.bindVertexArray(grainVao)
+        gl.drawArrays(gl.POINTS, 0, GN)
+        gl.disable(gl.BLEND)
+        gl.disable(gl.DEPTH_TEST)
+        gl.bindVertexArray(null)
 
-        // PASS 2: Shimmering 3D surface light-particles + halo rings + vocal pulse (occluded by head depth!)
-        gl.disable(gl.CULL_FACE)
-        gl.depthFunc(gl.LEQUAL)
-        gl.depthMask(false)
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE)
+        // Blit MSAA -> full texture, then 2-scale separable Gaussian bloom
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, multi.f)
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, full.f)
+        gl.blitFramebuffer(0, 0, hCanvas.width, hCanvas.height, 0, 0, hCanvas.width, hCanvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
 
-        gl.useProgram(grainProg)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gPosBuf); gl.enableVertexAttribArray(gLoc.aPos); gl.vertexAttribPointer(gLoc.aPos, 3, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gNormBuf); gl.enableVertexAttribArray(gLoc.aNorm); gl.vertexAttribPointer(gLoc.aNorm, 3, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gBrightBuf); gl.enableVertexAttribArray(gLoc.aBright); gl.vertexAttribPointer(gLoc.aBright, 1, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gSeedBuf); gl.enableVertexAttribArray(gLoc.aSeed); gl.vertexAttribPointer(gLoc.aSeed, 1, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, gKindBuf); gl.enableVertexAttribArray(gLoc.aKind); gl.vertexAttribPointer(gLoc.aKind, 1, gl.FLOAT, false, 0, 0)
+        for (const [to, from, dx, dy, cut] of [
+          [bA, full, 1, 0, 0.25], [bB, bA, 0, 1, 0],
+          [bC, bB, 1, 0, 0], [bD, bC, 0, 1, 0],
+          [bC, bD, 2, 0, 0], [bD, bC, 0, 2, 0],
+        ]) {
+          bindPass(to, blurP)
+          gl.uniform1i(blurP.u.tex, bindTex(0, from))
+          gl.uniform2f(blurP.u.dir, dx / to.w, dy / to.h)
+          gl.uniform1f(blurP.u.cut, cut || -9)
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        }
 
-        gl.uniform1f(gLoc.uTime, t)
-        gl.uniform1f(gLoc.uAspect, aspect)
-        gl.uniform1f(gLoc.uDpr, dpr)
-        gl.uniform1f(gLoc.uRoll, roll)
-        gl.uniform1f(gLoc.uYaw, yaw)
-        gl.uniform1f(gLoc.uPitch, pitch)
-        gl.uniform1f(gLoc.uDist, dist)
-        gl.uniform3f(gLoc.uBob, bobX, bobY, 0.0)
-        gl.uniform1f(gLoc.uSpeak, speakAmp)
-        gl.uniform1f(gLoc.uMouth, mouthAmp)
-        gl.uniform1f(gLoc.uIntro, intro)
-        gl.drawArrays(gl.POINTS, 0, head.nGrains)
+        // FINAL composite to transparent hero canvas
+        bindPass(null, finalP)
+        gl.uniform1i(finalP.u.tex, bindTex(0, full))
+        gl.uniform1i(finalP.u.glow, bindTex(1, bB))
+        gl.uniform1i(finalP.u.wide, bindTex(2, bD))
+        gl.uniform1f(finalP.u.tall, hCanvas.height)
+        gl.uniform1f(finalP.u.uTime, t)
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
-        gl.depthMask(true)
-
-        window.__sachinHoloReady = intro >= 0.99
-        if (!greetFired && intro >= 0.99) {
+        window.__sachinHoloReady = formVal >= 0.99
+        if (!greetFired && formVal >= 0.99) {
           greetFired = true
           if (typeof startSachinGreeting === 'function') startSachinGreeting()
         }
-        if (!reduced) requestAnimationFrame(draw)
+        if (!reduced) requestAnimationFrame(frame)
       }
-      requestAnimationFrame(draw)
+      requestAnimationFrame(frame)
       return true
     }
-
-    const loadImage = src => new Promise((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('image load failed: ' + src))
-      img.src = src
-    })
 
     Promise.all([
       fetch('/assets/data/sachin-head3d.bin').then(r => {
@@ -1080,12 +1122,10 @@
         return r.arrayBuffer()
       }),
       fetch('/assets/data/sachin-lipsync.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
-      loadImage('/assets/shots/sachin-holo-map.webp'),
     ])
-      .then(([buf, lip, holoImg]) => {
+      .then(([buf, lip]) => {
         lipsyncData = lip
-        const head = parseSH3V(buf)
-        if (!renderWebGL(head, holoImg)) console.warn('WebGL unavailable for 3D hologram')
+        initHolo(buf)
       })
       .catch(err => console.warn('3D hologram load failed', err))
   }
