@@ -389,24 +389,21 @@
       }, { passive: true })
     }
 
-    function parseSH3D(buf) {
+    function parseSH3V(buf) {
       const dv = new DataView(buf)
       const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3))
-      if (magic !== 'SH3D') throw new Error('Invalid SH3D header: ' + magic)
+      if (magic !== 'SH3V') throw new Error('Invalid SH3V header: ' + magic)
       const nVerts = dv.getUint32(4, true)
       const nIndices = dv.getUint32(8, true)
       const nMorphs = dv.getUint32(12, true)
       const nGrains = dv.getUint32(16, true)
-      const eyeL = [dv.getFloat32(20, true), dv.getFloat32(24, true), dv.getFloat32(28, true)]
-      const eyeR = [dv.getFloat32(32, true), dv.getFloat32(36, true), dv.getFloat32(40, true)]
-      const eyeRadius = dv.getFloat32(44, true)
-      let off = 48
+      let off = 20
 
       const basePos = new Float32Array(nVerts * 3)
       const baseNorm = new Float32Array(nVerts * 3)
       const parts = new Float32Array(nVerts)
-      const tones = new Float32Array(nVerts)
       const fades = new Float32Array(nVerts)
+      const uvs = new Float32Array(nVerts * 2)
       for (let i = 0; i < nVerts; i++) {
         basePos[i * 3 + 0] = dv.getInt16(off, true) / 8192
         basePos[i * 3 + 1] = dv.getInt16(off + 2, true) / 8192
@@ -415,9 +412,10 @@
         baseNorm[i * 3 + 1] = dv.getInt8(off + 7) / 127
         baseNorm[i * 3 + 2] = dv.getInt8(off + 8) / 127
         parts[i] = dv.getUint8(off + 9)
-        tones[i] = dv.getUint8(off + 10) / 255
-        fades[i] = dv.getUint8(off + 11) / 255
-        off += 12
+        fades[i] = dv.getUint8(off + 10) / 255
+        uvs[i * 2 + 0] = dv.getUint16(off + 12, true) / 65535
+        uvs[i * 2 + 1] = dv.getUint16(off + 14, true) / 65535
+        off += 16
       }
 
       const indices = new Uint16Array(buf, off, nIndices)
@@ -444,7 +442,6 @@
         morphs[name] = { count, ids, deltas }
       }
 
-      // Grains: 12 bytes each -> unpack into typed arrays for fast barycentric updates
       const gV0 = new Uint16Array(nGrains)
       const gV1 = new Uint16Array(nGrains)
       const gV2 = new Uint16Array(nGrains)
@@ -469,7 +466,6 @@
         off += 12
       }
 
-      // Mark which vertices ever move under any morph (so we only recompute moving grains each frame!)
       const isDynamic = new Uint8Array(nVerts)
       for (const key in morphs) {
         const ids = morphs[key].ids
@@ -483,8 +479,8 @@
       }
 
       return {
-        nVerts, nIndices, nGrains, eyeL, eyeR, eyeRadius,
-        basePos, baseNorm, parts, tones, fades, indices, morphs,
+        nVerts, nIndices, nGrains,
+        basePos, baseNorm, parts, fades, uvs, indices, morphs,
         gV0, gV1, gV2, gW0, gW1, gW2, gBright, gSeed, gKind,
         dynGrainIdx: new Uint32Array(dynGrainIdx),
       }
@@ -534,9 +530,19 @@
       return 0.0
     }
 
-    function renderWebGL(head) {
+    function renderWebGL(head, holoImg) {
       const gl = hCanvas.getContext('webgl', { alpha: true, antialias: true, depth: true, preserveDrawingBuffer: true })
       if (!gl) return false
+
+      // Upload Sachin's pure-monochrome holographic portrait texture (RGBA: RGB=light, A=head/hair/neck mask)
+      const holoTex = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, holoTex)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, holoImg)
 
       const commonRot = `
         vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
@@ -555,16 +561,15 @@
       const meshVS = `
         attribute vec3 aPos;
         attribute vec3 aNorm;
+        attribute vec2 aUv;
         attribute float aPart;
-        attribute float aTone;
         attribute float aFade;
         uniform float uAspect, uRoll, uYaw, uPitch, uDist;
         uniform vec3 uBob;
         varying vec3 vNorm;
-        varying vec3 vLocalNorm;
         varying vec3 vViewPos;
+        varying vec2 vUv;
         varying float vPart;
-        varying float vTone;
         varying float vFade;
         varying float vWorldY;
         ${commonRot}
@@ -579,10 +584,9 @@
           n = rotX(n, uPitch);
 
           vNorm = normalize(n);
-          vLocalNorm = normalize(aNorm);
           vViewPos = vec3(0.0, 0.0, uDist) - p;
+          vUv = aUv;
           vPart = aPart;
-          vTone = aTone;
           vFade = aFade;
           vWorldY = aPos.y;
           gl_Position = projectH(p, uAspect, uDist);
@@ -591,70 +595,49 @@
 
       const meshFS = `
         precision mediump float;
+        uniform sampler2D uHoloMap;
         uniform float uTime, uSpeak, uIntro;
-        uniform vec3 uEyeFwd;
         varying vec3 vNorm;
-        varying vec3 vLocalNorm;
         varying vec3 vViewPos;
+        varying vec2 vUv;
         varying float vPart;
-        varying float vTone;
         varying float vFade;
         varying float vWorldY;
         void main() {
+          vec4 map = texture2D(uHoloMap, vUv);
+          float isCavity = smoothstep(4.2, 4.8, vPart);
+          float maskA = mix(map.a * vFade, 1.0, isCavity);
+          if (maskA < 0.05) discard;
+
           vec3 N = normalize(vNorm);
           vec3 V = normalize(vViewPos);
           if (!gl_FrontFacing) N = -N;
 
           float ndv = max(0.0, dot(N, V));
-          float fresnel = pow(1.0 - ndv, 2.35);
-          float rimEdge = pow(1.0 - ndv, 3.8);
+          float fresnel = pow(1.0 - ndv, 2.15);
+          float rimEdge = pow(1.0 - ndv, 3.6);
 
-          // Dramatic sculptural key light + subtle opposite rim (pure monochrome silver/white!)
-          vec3 L1 = normalize(vec3(0.46, 0.56, 0.68));
-          vec3 L2 = normalize(vec3(-0.72, 0.22, 0.52));
+          // Real 3D studio key + soft fill + specular catchlight
+          vec3 L1 = normalize(vec3(0.38, 0.48, 0.78));
+          vec3 L2 = normalize(vec3(-0.68, 0.18, 0.56));
           float diff1 = max(0.0, dot(N, L1));
           float diff2 = max(0.0, dot(N, L2)) * 0.28;
-          vec3 H1 = normalize(L1 + V);
-          float spec = pow(max(0.0, dot(N, H1)), 34.0);
+          float shade = 0.54 + 0.52 * diff1 + diff2;
 
-          float lum = 0.0;
-          float alpha = vFade * (0.45 + 0.50 * uIntro);
-
-          if (vPart > 0.5 && vPart < 2.5) {
-            // Separate eyeball mesh: pure monochrome sclera + crisp dark limbus + silver iris + dark pupil + glint!
-            float ang = max(0.0, dot(normalize(vLocalNorm), normalize(uEyeFwd)));
-            float iris = smoothstep(0.865, 0.885, ang);
-            float limbus = smoothstep(0.850, 0.872, ang) * (1.0 - smoothstep(0.884, 0.905, ang));
-            float pupil = smoothstep(0.954, 0.968, ang);
-            float radial = 0.78 + 0.22 * sin(atan(vLocalNorm.y - uEyeFwd.y, vLocalNorm.x - uEyeFwd.x) * 26.0);
-            float sclera = 0.58 + 0.36 * diff1 + 0.14 * fresnel;
-            float irisLum = (0.28 + 0.26 * radial + 0.18 * diff1) * (1.0 - limbus * 0.78);
-            lum = mix(sclera, irisLum, iris);
-            lum = mix(lum, 0.03, pupil);
-            float glint = smoothstep(0.992, 0.998, max(0.0, dot(normalize(vLocalNorm), normalize(vec3(0.28, 0.34, 0.90)))));
-            lum = min(1.0, lum + glint * 0.95 + spec * 0.28);
-            alpha = 0.98 * uIntro;
-          } else if (vPart > 2.5 && vPart < 3.5) {
-            // Separate hair mesh: deep charcoal core with sculptural silver strand highlights & Fresnel halo
-            float shade = 0.12 + 0.78 * diff1 + diff2;
-            lum = (0.04 + 0.28 * vTone) * shade + fresnel * 0.62 + rimEdge * 0.25 + spec * 0.34 * vTone;
-            alpha = vFade * (0.78 + 0.20 * fresnel) * uIntro;
-          } else {
-            // Skin + lips + brows + mustache + mouth cavity — ALL smoothly shaded via vTone (ZERO triangle seams!)
-            float cavity = 1.0 - smoothstep(0.10, 0.26, vTone);
-            float shade = 0.06 + 0.72 * diff1 + diff2;
-            float skinLum = shade * (0.14 + 0.84 * vTone) + fresnel * (0.68 * (1.0 - cavity * 0.95)) + rimEdge * (0.28 * (1.0 - cavity)) + spec * (0.22 * vTone);
-            lum = mix(skinLum, 0.02, cavity * 0.96);
-            alpha = mix(vFade * (0.62 + 0.34 * fresnel) * uIntro, 0.98 * uIntro, cavity);
-          }
+          // Pure monochrome Sachin portrait fused with crisp 3D studio light & outer rim glow (dampened on upper forehead seam)
+          float texLum = map.r;
+          float rimDamp = mix(smoothstep(0.28, 0.42, vUv.y), 1.0, step(0.5, vPart));
+          float lum = texLum * shade + fresnel * (0.14 + 0.16 * texLum) * (0.45 + 0.55 * rimDamp) + rimEdge * 0.34 * rimDamp;
 
           // Subtle holographic scanlines + gentle upward luminous sweep
-          float micro = 0.92 + 0.08 * sin(gl_FragCoord.y * 1.6 - uTime * 2.8);
+          float micro = 0.93 + 0.07 * sin(gl_FragCoord.y * 1.55 - uTime * 2.8);
           float bandY = fract(uTime * 0.22) * 2.2 - 1.1;
-          float sweep = smoothstep(0.09, 0.0, abs(vWorldY - bandY)) * smoothstep(0.12, 0.28, vTone);
-          lum = lum * micro + sweep * (0.18 + 0.08 * uSpeak);
+          float sweep = smoothstep(0.08, 0.0, abs(vWorldY - bandY));
+          lum = lum * micro + sweep * (0.14 + 0.08 * uSpeak) * (0.35 + 0.65 * texLum);
 
-          lum = clamp(lum, 0.0, 1.0);
+          // Recessed mouth cavity stays pitch-dark (zero bright tongue or closed-lip ghost!)
+          lum = mix(clamp(lum, 0.0, 1.0), 0.015, isCavity * 0.98);
+          float alpha = mix(maskA * (0.76 + 0.22 * fresnel), 0.98, isCavity) * uIntro;
           gl_FragColor = vec4(vec3(lum), clamp(alpha, 0.0, 1.0));
         }
       `
@@ -707,10 +690,10 @@
             p = rotX(p, uPitch);
             p += uBob;
 
-            float shimmer = 0.70 + 0.30 * sin(uTime * 2.5 + aSeed * 43.0);
+            float shimmer = 0.72 + 0.28 * sin(uTime * 2.4 + aSeed * 43.0);
             float bandY = fract(uTime * 0.22) * 2.2 - 1.1;
-            light = smoothstep(0.09, 0.0, abs(aPos.y - bandY)) * 0.85 + uSpeak * 0.16;
-            alpha = aBright * shimmer * (0.42 + 0.34 * light) * uIntro;
+            light = smoothstep(0.09, 0.0, abs(aPos.y - bandY)) * 0.82 + uSpeak * 0.14;
+            alpha = aBright * shimmer * (0.26 + 0.28 * light) * uIntro;
           }
 
           // Smooth arrival convergence on initial load
@@ -721,8 +704,8 @@
 
           gl_Position = projectH(p, uAspect, uDist);
           float d = max(1.0, uDist - p.z);
-          float sz = isSurf > 0.5 ? mix(1.05, 2.05, aBright) : (isHalo > 0.5 ? 1.40 : 1.85);
-          gl_PointSize = clamp(uDpr * (sz + light * 0.48) * 2.55 / d, 1.0, 3.5);
+          float sz = isSurf > 0.5 ? mix(0.95, 1.85, aBright) : (isHalo > 0.5 ? 1.40 : 1.85);
+          gl_PointSize = clamp(uDpr * (sz + light * 0.45) * 2.55 / d, 1.0, 3.2);
 
           vSeed = aSeed;
           vLight = clamp(light, 0.0, 1.0);
@@ -781,13 +764,13 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, meshNormBuf)
       gl.bufferData(gl.ARRAY_BUFFER, head.baseNorm, gl.STATIC_DRAW)
 
+      const meshUvBuf = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshUvBuf)
+      gl.bufferData(gl.ARRAY_BUFFER, head.uvs, gl.STATIC_DRAW)
+
       const meshPartBuf = gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, meshPartBuf)
       gl.bufferData(gl.ARRAY_BUFFER, head.parts, gl.STATIC_DRAW)
-
-      const meshToneBuf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, meshToneBuf)
-      gl.bufferData(gl.ARRAY_BUFFER, head.tones, gl.STATIC_DRAW)
 
       const meshFadeBuf = gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, meshFadeBuf)
@@ -837,8 +820,8 @@
       const mLoc = {
         aPos: gl.getAttribLocation(meshProg, 'aPos'),
         aNorm: gl.getAttribLocation(meshProg, 'aNorm'),
+        aUv: gl.getAttribLocation(meshProg, 'aUv'),
         aPart: gl.getAttribLocation(meshProg, 'aPart'),
-        aTone: gl.getAttribLocation(meshProg, 'aTone'),
         aFade: gl.getAttribLocation(meshProg, 'aFade'),
         uAspect: gl.getUniformLocation(meshProg, 'uAspect'),
         uRoll: gl.getUniformLocation(meshProg, 'uRoll'),
@@ -849,7 +832,7 @@
         uTime: gl.getUniformLocation(meshProg, 'uTime'),
         uSpeak: gl.getUniformLocation(meshProg, 'uSpeak'),
         uIntro: gl.getUniformLocation(meshProg, 'uIntro'),
-        uEyeFwd: gl.getUniformLocation(meshProg, 'uEyeFwd'),
+        uHoloMap: gl.getUniformLocation(meshProg, 'uHoloMap'),
       }
       const gLoc = {
         aPos: gl.getAttribLocation(grainProg, 'aPos'),
@@ -929,11 +912,11 @@
         // Multi-viseme MakeHuman muscles driven by Achird audio
         const vis = sampleVisemes(t)
         const blink = (debugPose && debugPose.blink !== null) ? debugPose.blink : sampleBlink(t)
-        const jawGoal = (debugPose && debugPose.mouth !== null) ? debugPose.mouth : Math.min(0.88, vis.jaw * 0.88)
-        const wideGoal = (debugPose && debugPose.mouth !== null) ? 0.18 * debugPose.mouth : vis.wide * 0.75
-        const roundGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.round * 0.72
-        const pressGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.press * 0.85
-        const liftGoal = (debugPose && debugPose.mouth !== null) ? 0.30 * debugPose.mouth : vis.lift * 0.65
+        const jawGoal = (debugPose && debugPose.mouth !== null) ? debugPose.mouth : Math.min(0.95, vis.jaw * 1.05)
+        const wideGoal = (debugPose && debugPose.mouth !== null) ? 0.16 * debugPose.mouth : vis.wide * 0.65
+        const roundGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.round * 0.65
+        const pressGoal = (debugPose && debugPose.mouth !== null) ? 0.0 : vis.press * 0.78
+        const liftGoal = (debugPose && debugPose.mouth !== null) ? 0.25 * debugPose.mouth : vis.lift * 0.58
         const smileGoal = Math.max(0.04, 0.16 + 0.05 * Math.sin(t * 0.45) - roundGoal * 0.14 - pressGoal * 0.12)
         const browGoal = Math.min(1.0, vis.voice * 0.55 + noticeAmp * 0.25 + (debugPose && debugPose.mouth !== null ? 0.25 : 0))
 
@@ -1016,10 +999,13 @@
         gl.colorMask(false, false, false, false)
 
         gl.useProgram(meshProg)
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, holoTex)
+        gl.uniform1i(mLoc.uHoloMap, 0)
         gl.bindBuffer(gl.ARRAY_BUFFER, meshPosBuf); gl.enableVertexAttribArray(mLoc.aPos); gl.vertexAttribPointer(mLoc.aPos, 3, gl.FLOAT, false, 0, 0)
         gl.bindBuffer(gl.ARRAY_BUFFER, meshNormBuf); gl.enableVertexAttribArray(mLoc.aNorm); gl.vertexAttribPointer(mLoc.aNorm, 3, gl.FLOAT, false, 0, 0)
+        gl.bindBuffer(gl.ARRAY_BUFFER, meshUvBuf); gl.enableVertexAttribArray(mLoc.aUv); gl.vertexAttribPointer(mLoc.aUv, 2, gl.FLOAT, false, 0, 0)
         gl.bindBuffer(gl.ARRAY_BUFFER, meshPartBuf); gl.enableVertexAttribArray(mLoc.aPart); gl.vertexAttribPointer(mLoc.aPart, 1, gl.FLOAT, false, 0, 0)
-        gl.bindBuffer(gl.ARRAY_BUFFER, meshToneBuf); gl.enableVertexAttribArray(mLoc.aTone); gl.vertexAttribPointer(mLoc.aTone, 1, gl.FLOAT, false, 0, 0)
         gl.bindBuffer(gl.ARRAY_BUFFER, meshFadeBuf); gl.enableVertexAttribArray(mLoc.aFade); gl.vertexAttribPointer(mLoc.aFade, 1, gl.FLOAT, false, 0, 0)
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf)
 
@@ -1032,7 +1018,6 @@
         gl.uniform1f(mLoc.uTime, t)
         gl.uniform1f(mLoc.uSpeak, speakAmp)
         gl.uniform1f(mLoc.uIntro, intro)
-        gl.uniform3f(mLoc.uEyeFwd, eyeFwd[0], eyeFwd[1], eyeFwd[2])
         gl.drawElements(gl.TRIANGLES, head.nIndices, gl.UNSIGNED_SHORT, 0)
 
         // PASS 1: Closest-surface translucent 3D monochrome hologram mesh (zero internal ghosting!)
@@ -1082,17 +1067,25 @@
       return true
     }
 
+    const loadImage = src => new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error('image load failed: ' + src))
+      img.src = src
+    })
+
     Promise.all([
       fetch('/assets/data/sachin-head3d.bin').then(r => {
         if (!r.ok) throw new Error('head3d HTTP ' + r.status)
         return r.arrayBuffer()
       }),
       fetch('/assets/data/sachin-lipsync.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      loadImage('/assets/shots/sachin-holo-map.webp'),
     ])
-      .then(([buf, lip]) => {
+      .then(([buf, lip, holoImg]) => {
         lipsyncData = lip
-        const head = parseSH3D(buf)
-        if (!renderWebGL(head)) console.warn('WebGL unavailable for 3D hologram')
+        const head = parseSH3V(buf)
+        if (!renderWebGL(head, holoImg)) console.warn('WebGL unavailable for 3D hologram')
       })
       .catch(err => console.warn('3D hologram load failed', err))
   }
