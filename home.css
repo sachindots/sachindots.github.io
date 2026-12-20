@@ -843,11 +843,32 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 }
 #sachin-hologram-canvas:active { cursor: grabbing; }
 .holo-open-foot {
-  margin-top: -18px;
-  max-width: 440px;
+  margin-top: -12px;
+  max-width: 460px;
   text-align: center;
   position: relative;
   z-index: 2;
+}
+.holo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b4b4c0;
+}
+.holo-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f4f4f6;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.holo-open.is-speaking .holo-status {
+  color: #ffffff;
 }
 .holo-open-quote {
   font-size: 13.5px;
