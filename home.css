@@ -832,16 +832,19 @@ h1, h2, h3, p, ul, ol { margin: 0; }
   border: 0;
   box-shadow: none;
   padding: 0;
+  mix-blend-mode: screen;
 }
-#sachin-hologram-canvas {
+#dot-hero-video {
   display: block;
   width: 100%;
-  max-width: 560px;
-  aspect-ratio: 1 / 1;
+  max-width: 490px;
+  aspect-ratio: 720 / 760;
   background: transparent;
-  cursor: grab;
+  cursor: pointer;
+  transition: transform 0.18s ease-out;
+  -webkit-mask-image: radial-gradient(ellipse 64% 72% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 64% 72% at 50% 50%, #000 58%, transparent 100%);
 }
-#sachin-hologram-canvas:active { cursor: grabbing; }
 .holo-open-foot {
   margin-top: -12px;
   max-width: 460px;
