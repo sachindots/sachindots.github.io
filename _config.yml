@@ -28,6 +28,10 @@ social:
 image: /assets/img/og.png
 logo: /assets/img/favicon.svg
 
+# Visit, platform and download counts. Paste the code from your GoatCounter
+# address (yourcode.goatcounter.com -> yourcode). Counting stays off while empty.
+goatcounter: ""
+
 # Comments on blog posts. Fill these from https://giscus.app after enabling
 # Discussions on this repo; comments stay hidden while repo_id is empty.
 giscus:
