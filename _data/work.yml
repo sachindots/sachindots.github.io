@@ -1,16 +1,28 @@
 # generated from site/content.json by the console build script
 - id: "arimaops"
   title: "ArimaOps"
-  what: "Agentic Development Environment: Goal Boards, Sprints, isolated sandboxes, GFM Markdown, and MCP/Skills."
-  tag: "ADE · Rust"
+  what: "Local-first Agentic Development Environment: Goal Boards, Sprints, isolated sandboxes, GFM Markdown, and MCP/Skills."
+  tag: "ADE · Desktop"
   area: "AI agents"
   icon: "predictive-analysis"
   intent: "blue"
-  stack: "Rust · GTK/WebKit · Preact · SQLite · Docker"
+  stack: "Linux · macOS · Windows · SQLite · Docker"
   commits: 311
   live: "https://arimaops.tech"
   code: "https://github.com/sachindots/arimaops"
   shot: "/site/shots/arimaops-tour.webp"
+- id: "dot"
+  title: "Dot"
+  what: "Private experimental voice-and-avatar desktop companion tested alongside ArimaOps. Monochrome hologram presence and wake-word testing (private build — code not shared)."
+  tag: "Private R&D · Voice"
+  area: "AI agents"
+  icon: "predictive-analysis"
+  intent: "blue"
+  stack: "Private R&D · Voice · Vision · Linux"
+  commits: 0
+  live: null
+  code: null
+  shot: "/site/shots/dot-grey-poster.webp"
 - id: "learnd"
   title: "Korkai"
   what: "Free interview prep for 9 tech roles: a 391-problem DSA path, 22 courses and AI mock interviews."

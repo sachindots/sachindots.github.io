@@ -144,9 +144,9 @@
   const roleEl = document.getElementById('role-cycler')
   if (roleEl && !reduced) {
     const roles = [
-      'Agentic Systems Engineer',
-      'Rust & Python Architect',
-      'ML Security Builder',
+      'Systems Builder & Engineer',
+      'AI-Native Product Architect',
+      'ML Evaluation & Security Builder',
     ]
     let idx = 0
     setInterval(() => {
@@ -230,4 +230,57 @@
       setTimeout(() => { btn.textContent = orig }, 1600)
     })
   })
+
+  // 7. Speaking monochrome avatar audio players (mutual exclusion)
+  const avatarBtns = Array.from(document.querySelectorAll('[data-avatar-audio]'))
+  if (avatarBtns.length) {
+    let activeAudio = null
+    let activeBtn = null
+    let activeCard = null
+
+    function resetActive() {
+      if (activeAudio) {
+        activeAudio.pause()
+        activeAudio.currentTime = 0
+      }
+      if (activeCard) activeCard.classList.remove('is-speaking')
+      if (activeBtn) {
+        const label = activeBtn.querySelector('.holo-label')
+        if (label) label.textContent = activeBtn.getAttribute('data-label-idle') || 'Hear intro'
+        activeBtn.setAttribute('aria-pressed', 'false')
+      }
+      activeAudio = null
+      activeBtn = null
+      activeCard = null
+    }
+
+    avatarBtns.forEach(btn => {
+      btn.setAttribute('aria-pressed', 'false')
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-avatar-audio')
+        const audio = document.getElementById(id)
+        const card = btn.closest('[data-avatar-card]')
+        if (!audio) return
+        if (activeBtn === btn && !audio.paused) {
+          resetActive()
+          return
+        }
+        resetActive()
+        activeAudio = audio
+        activeBtn = btn
+        activeCard = card
+        const label = btn.querySelector('.holo-label')
+        if (card) card.classList.add('is-speaking')
+        if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
+        btn.setAttribute('aria-pressed', 'true')
+        audio.onended = resetActive
+        audio.onerror = resetActive
+        try {
+          await audio.play()
+        } catch {
+          resetActive()
+        }
+      })
+    })
+  }
 })()
