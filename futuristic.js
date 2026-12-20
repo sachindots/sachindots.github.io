@@ -144,9 +144,9 @@
   const roleEl = document.getElementById('role-cycler')
   if (roleEl && !reduced) {
     const roles = [
-      'Researcher & Builder',
-      'Founder · IP Sec Labs',
-      'AI & Security Builder',
+      'AI Agentic Engineer',
+      'LLM Evaluation & Systems Builder',
+      'Python & Security Developer',
     ]
     let idx = 0
     setInterval(() => {
@@ -371,7 +371,7 @@ void main(){
   if(kind<4.5){
     if(kind<3.5){flex(int(ids.x),1.-share.x-share.y,q,m);flex(int(ids.y),share.x,q,m);flex(int(ids.z),share.y,q,m);}else q=sway(q);
     float slid=p.y-q.y;
-    if(kind<.5){vec3 L=normalize(vec3(-.12,.55,.82));light*=clamp(1.+(dot(normalize(m),L)-dot(normalize(n),L))*1.3,.3,1.7);}
+    if(kind<.5){vec3 L=normalize(vec3(-.12,.55,.82));float foldK=smoothstep(-.36,-.24,p.y);light*=clamp(1.+(dot(normalize(m),L)-dot(normalize(n),L))*1.15*foldK,.35,1.55);}
     if(kind>.5&&kind<1.5){vec2 iris=vec2(p.x<0.?-.1344:.1355,p.x<0.?.0490:.0504);q.xy+=gaze*.068*exp(-pow(length(p.xy-iris)/.034,4.));}
     if(kind>1.5&&kind<2.5)light*=smoothstep(.02,.16,mouth)*smoothstep(.36,.45,p.z);
     if(kind>2.5&&kind<3.5)light*=smoothstep(.004,.030,slid);
@@ -479,7 +479,8 @@ void main(){
       }
       const PACE = { blink_l: 26, blink_r: 26, widen: 9, squint: 7, worry: 7, brow_l: 9, brow_r: 7.5 }
       const LIPS = ['jaw', 'wide', 'round', 'press', 'pout', 'lift', 'lower', 'push']
-      const QUICK = [21, 24, 22, 48, 24, 26, 24, 22]
+      const QUICK = [15, 16, 15, 24, 16, 18, 16, 15]
+      const LIP_SCALE = { jaw: 0.62, wide: 0.36, round: 0.38, press: 0.68, pout: 0.25, lift: 0.45, lower: 0.48, push: 0.25 }
       const SPARKS = [
         { smile: 0.22, squint: 0.18 },
         { brow_l: 0.34, brow_r: 0.28 },
@@ -654,6 +655,22 @@ void main(){
         }
         const index = new Uint16Array(raw.slice(at.i, at.i + IN * 2))
 
+        // Fade jaw drop smoothly down through the chin so the neck NEVER bulges when speaking!
+        const jawFade = new Float32Array(VN)
+        for (let i = 0; i < VN; i++) {
+          const y = mesh[i * 8 + 1]
+          if (y >= -0.27) jawFade[i] = 1.0
+          else if (y > -0.39) {
+            const t = (y - (-0.39)) / (-0.27 - (-0.39))
+            jawFade[i] = 0.20 + 0.80 * (t * t * (3 - 2 * t))
+          } else if (y > -0.43) {
+            const t = (y - (-0.43)) / (-0.39 - (-0.43))
+            jawFade[i] = 0.20 * (t * t * (3 - 2 * t))
+          } else {
+            jawFade[i] = 0.0
+          }
+        }
+
         const flesh = mkProg(BODY_V, BODY_F)
         const grainsProg = mkProg(DUST_V, DUST_F)
         const blur = mkProg(QUAD, BLUR)
@@ -724,10 +741,12 @@ void main(){
             if (!m || Math.abs(w) < 0.002) continue
             const f = w * m.unit
             for (let i = 0; i < m.ids.length; i++) {
-              const o = m.ids[i] * 8
-              shifted[o] += m.move[i * 3] * f
-              shifted[o + 1] += m.move[i * 3 + 1] * f
-              shifted[o + 2] += m.move[i * 3 + 2] * f
+              const id = m.ids[i]
+              const fv = k === 'jaw' ? f * jawFade[id] : f
+              const o = id * 8
+              shifted[o] += m.move[i * 3] * fv
+              shifted[o + 1] += m.move[i * 3 + 1] * fv
+              shifted[o + 2] += m.move[i * 3 + 2] * fv
             }
           }
           for (let i = 0; i < MOVERS; i++) {
@@ -866,6 +885,12 @@ void main(){
           gl.activeTexture(gl.TEXTURE0)
         }
 
+        let debugSpeech = null
+        window.__dotDebugSpeech = (id, sec) => {
+          if (!id) debugSpeech = null
+          else debugSpeech = { id, sec: +sec }
+        }
+
         function frame(ms) {
           if (start === null) start = ms
           const t = reduced ? 2.5 : (ms - start) / 1000
@@ -879,7 +904,12 @@ void main(){
           }
 
           let say_ = null, mName = hoverHero ? 'playful' : 'warm'
-          if (currentLine && voiceEl) {
+          if (debugSpeech && linesMap[debugSpeech.id]) {
+            const dl = linesMap[debugSpeech.id]
+            say_ = sampleLips(dl, debugSpeech.sec)
+            mName = 'attend'
+            for (const [w, k] of dl.moods) if (debugSpeech.sec >= w - 0.12) mName = k
+          } else if (currentLine && voiceEl) {
             const atSec = voiceEl.currentTime
             say_ = sampleLips(currentLine, atSec + 0.05)
             mName = 'attend'
@@ -897,11 +927,12 @@ void main(){
           stress += (v - stress) * (1 - Math.exp(-(v > stress ? 7 : 1.8) * dt))
           hushed = v < 0.12 ? hushed + dt : 0
           if (say_) {
-            want.smile *= 0.88
-            want.part *= 0.35
-            want.brow_l += stress * 0.32
-            want.brow_r += stress * 0.26
-            want.widen += stress * 0.10
+            want.smile = Math.min(0.20, want.smile * 0.45)
+            want.part = 0
+            want.lateral = 0
+            want.brow_l += stress * 0.28
+            want.brow_r += stress * 0.22
+            want.widen += stress * 0.08
           }
           if (t > spark.next) {
             spark.k = Math.floor(Math.random() * SPARKS.length)
@@ -922,15 +953,17 @@ void main(){
           for (const k of muscleNames) face[k] += (want[k] - face[k]) * (1 - Math.exp(-(PACE[k] || 6) * dt))
           const now_ = { ...face }
           LIPS.forEach((k, i) => {
-            const targetVal = say_ ? say_[k] * (k === 'jaw' ? 0.72 : 0.88) : 0
+            const targetVal = say_ ? say_[k] * (LIP_SCALE[k] ?? 0.45) : 0
             const f = flow[i], w = QUICK[i], y = f[0] - targetVal, j = f[1] + w * y, e = Math.exp(-w * dt)
             f[0] = f[0] - y + (y + j * dt) * e
             f[1] = (f[1] - w * j * dt) * e
-            now_[k] = (now_[k] || 0) * (say_ ? 0.5 : 1) + Math.max(0, f[0])
+            now_[k] = (now_[k] || 0) * (say_ ? 0.35 : 1) + Math.max(0, f[0])
           })
-          // Keep mouth natural & friendly (never a scary wide-open scream!)
-          now_.jaw = Math.min(0.56, now_.jaw || 0)
-          now_.smile *= Math.max(0.25, 1 - 0.42 * flow[2][0] - 0.28 * flow[3][0])
+          // Smooth, natural lip caps (zero duck-face, zero wide-stretch contortion!)
+          now_.jaw = Math.min(0.44, now_.jaw || 0)
+          now_.round = Math.min(0.42, now_.round || 0)
+          now_.wide = Math.min(0.36, now_.wide || 0)
+          now_.smile *= Math.max(0.25, 1 - 0.35 * flow[2][0] - 0.25 * flow[3][0])
 
           // Real-time eye gaze tracking + glances toward hero buttons + blinking
           if (t > eyes.next) {
