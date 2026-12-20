@@ -1,7 +1,7 @@
 # project index shown on the home page
 - id: "arimaops"
   title: "ArimaOps"
-  what: "Local-first Agentic Development Environment: Goal Boards, Sprints, isolated sandboxes, GFM Markdown, and MCP/Skills."
+  what: "One desktop workspace to run coding agents in private repo copies, plan sprints, and approve diffs."
   tag: "ADE · Desktop"
   area: "AI agents"
   icon: "predictive-analysis"
@@ -13,7 +13,7 @@
   shot: "/assets/shots/arimaops-tour.webp"
 - id: "dot"
   title: "Dot"
-  what: "Private experimental voice-and-avatar desktop companion tested alongside ArimaOps. Monochrome hologram presence and wake-word testing (private build — code not shared)."
+  what: "Private voice-and-hologram desktop companion tested alongside ArimaOps. Source code is not public."
   tag: "Private R&D · Voice"
   area: "AI agents"
   icon: "predictive-analysis"

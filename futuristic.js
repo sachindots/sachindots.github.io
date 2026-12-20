@@ -144,9 +144,9 @@
   const roleEl = document.getElementById('role-cycler')
   if (roleEl && !reduced) {
     const roles = [
-      'Systems Builder & Engineer',
-      'AI-Native Product Architect',
-      'ML Evaluation & Security Builder',
+      'Researcher & Builder',
+      'Founder · IP Sec Labs',
+      'AI & Security Builder',
     ]
     let idx = 0
     setInterval(() => {
@@ -231,11 +231,18 @@
     })
   })
 
-  // 7. Speaking monochrome avatar audio players (mutual exclusion + visitor auto-greet)
+  // 7. Speaking monochrome avatar audio controller (buttonless auto-speak for Sachin + Dot mutual exclusion)
   const avatarBtns = Array.from(document.querySelectorAll('[data-avatar-audio]'))
+  const sachinAudio = document.getElementById('sachin-intro-audio')
+  const sachinCard = document.getElementById('meet-sachin')
   let startSachinGreeting = null
+  let playSachinAudio = null
   let greetConsumed = false
-  if (avatarBtns.length) {
+  window.__sachinSpeaking = false
+  window.__sachinMouth = 0
+  window.__sachinBlink = 0
+
+  {
     let activeAudio = null
     let activeBtn = null
     let activeCard = null
@@ -248,7 +255,7 @@
       if (activeCard) activeCard.classList.remove('is-speaking')
       if (activeBtn) {
         const label = activeBtn.querySelector('.holo-label')
-        if (label) label.textContent = activeBtn.getAttribute('data-label-idle') || 'Hear intro'
+        if (label) label.textContent = activeBtn.getAttribute('data-label-idle') || 'Hear Dot'
         activeBtn.setAttribute('aria-pressed', 'false')
       }
       window.__sachinSpeaking = false
@@ -257,24 +264,19 @@
       activeCard = null
     }
 
-    async function playForButton(btn, isAuto) {
-      const id = btn.getAttribute('data-avatar-audio')
-      const audio = document.getElementById(id)
-      const card = btn.closest('[data-avatar-card]')
+    async function playAudioEl(audio, card, btn, isSachin) {
       if (!audio) return false
-      if (!isAuto && activeBtn === btn && !audio.paused) {
-        resetActive()
-        return true
-      }
       resetActive()
       activeAudio = audio
-      activeBtn = btn
-      activeCard = card
-      window.__sachinSpeaking = id === 'sachin-intro-audio'
-      const label = btn.querySelector('.holo-label')
+      activeBtn = btn || null
+      activeCard = card || null
+      window.__sachinSpeaking = !!isSachin
       if (card) card.classList.add('is-speaking')
-      if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
-      btn.setAttribute('aria-pressed', 'true')
+      if (btn) {
+        const label = btn.querySelector('.holo-label')
+        if (label) label.textContent = btn.getAttribute('data-label-stop') || 'Stop'
+        btn.setAttribute('aria-pressed', 'true')
+      }
       audio.onended = resetActive
       audio.onerror = resetActive
       try {
@@ -290,15 +292,24 @@
       btn.setAttribute('aria-pressed', 'false')
       btn.addEventListener('click', () => {
         greetConsumed = true
-        playForButton(btn, false)
+        const id = btn.getAttribute('data-avatar-audio')
+        const audio = document.getElementById(id)
+        const card = btn.closest('[data-avatar-card]')
+        if (!audio) return
+        if (activeBtn === btn && !audio.paused) {
+          resetActive()
+          return
+        }
+        playAudioEl(audio, card, btn, id === 'sachin-intro-audio')
       })
     })
 
-    const sachinBtn = avatarBtns.find(b => b.getAttribute('data-avatar-audio') === 'sachin-intro-audio')
-    if (sachinBtn) {
+    if (sachinAudio && sachinCard) {
+      playSachinAudio = () => playAudioEl(sachinAudio, sachinCard, null, true)
+
+      const fallbackEvents = ['pointerdown', 'touchstart', 'wheel', 'keydown']
       const cleanupFallback = () => {
-        window.removeEventListener('pointerdown', onFirstGesture)
-        window.removeEventListener('keydown', onFirstGesture)
+        fallbackEvents.forEach(ev => window.removeEventListener(ev, onFirstGesture))
       }
       const onFirstGesture = e => {
         if (greetConsumed) { cleanupFallback(); return }
@@ -309,23 +320,22 @@
         }
         greetConsumed = true
         cleanupFallback()
-        playForButton(sachinBtn, true)
+        playSachinAudio()
       }
       startSachinGreeting = async () => {
         if (greetConsumed) return
-        const ok = await playForButton(sachinBtn, true)
+        const ok = await playSachinAudio()
         if (ok) {
           greetConsumed = true
           cleanupFallback()
         } else {
-          window.addEventListener('pointerdown', onFirstGesture, { once: true })
-          window.addEventListener('keydown', onFirstGesture, { once: true })
+          fallbackEvents.forEach(ev => window.addEventListener(ev, onFirstGesture, { once: true, passive: true }))
         }
       }
     }
   }
 
-  // 8. Boxless Lion-Style 3D WebGL Pure-White Particle Hologram (#sachin-hologram-canvas)
+  // 8. Boxless 3D WebGL Articulated Pure-White Particle Hologram (#sachin-hologram-canvas)
   const hCanvas = document.getElementById('sachin-hologram-canvas')
   const holoStatusText = document.querySelector('#holo-status span')
   if (hCanvas) {
@@ -334,11 +344,27 @@
     let rotX = 0.0
     let rotY = 0.0
     let speakAmp = 0.0
+    let mouthAmp = 0.0
+    let blinkAmp = 0.0
+    let browAmp = 0.0
     let noticeAmp = 0.0
     let noticeTimer = 0.0
     let greetFired = false
+    let lipsyncData = null
+    let nextBlinkAt = 2.6 + Math.random() * 1.4
+    let blinkStartAt = -10.0
+    let doubleBlinkPending = false
+
     window.__sachinRot = { x: 0, y: 0 }
     window.__sachinPos = { x: 0, y: 0 }
+
+    // Clicking the hologram canvas replays Sachin's greeting anytime
+    hCanvas.addEventListener('click', () => {
+      if (typeof playSachinAudio === 'function') {
+        greetConsumed = true
+        playSachinAudio()
+      }
+    })
 
     if (!reduced) {
       // Track visitor across the ENTIRE viewport so the hologram turns to "see" them
@@ -348,14 +374,53 @@
         const cy = r.top + r.height * 0.48
         const dx = (e.clientX - cx) / Math.max(220, window.innerWidth * 0.42)
         const dy = (e.clientY - cy) / Math.max(220, window.innerHeight * 0.42)
-        targetRotX = Math.max(-0.55, Math.min(0.55, dx * 0.55))
-        targetRotY = Math.max(-0.32, Math.min(0.32, dy * 0.32))
+        targetRotX = Math.max(-0.58, Math.min(0.58, dx * 0.58))
+        targetRotY = Math.max(-0.34, Math.min(0.34, dy * 0.34))
         noticeTimer = 2.0
       }, { passive: true })
       window.addEventListener('pointerleave', () => {
         targetRotX = 0.0
         targetRotY = 0.0
       }, { passive: true })
+    }
+
+    function sampleMouth(t) {
+      if (!window.__sachinSpeaking || !sachinAudio || sachinAudio.paused) return 0.0
+      if (lipsyncData && Array.isArray(lipsyncData.frames) && lipsyncData.frames.length > 0) {
+        const fps = lipsyncData.fps || 40
+        const pos = sachinAudio.currentTime * fps
+        const idx = Math.floor(pos)
+        if (idx < 0 || idx >= lipsyncData.frames.length) return 0.0
+        const a = lipsyncData.frames[idx] / 100
+        const b = lipsyncData.frames[Math.min(lipsyncData.frames.length - 1, idx + 1)] / 100
+        const frac = pos - idx
+        return a + (b - a) * frac
+      }
+      // Clean rhythmic fallback if envelope JSON fails to load
+      const wave = 0.5 + 0.5 * Math.sin(t * 11.5) * Math.sin(t * 3.1)
+      return Math.max(0.0, Math.min(1.0, wave * 0.85))
+    }
+
+    function sampleBlink(t) {
+      if (reduced) return 0.0
+      if (t >= nextBlinkAt) {
+        blinkStartAt = t
+        if (doubleBlinkPending) {
+          doubleBlinkPending = false
+          nextBlinkAt = t + 3.4 + Math.random() * 1.2
+        } else if (Math.random() < 0.24) {
+          doubleBlinkPending = true
+          nextBlinkAt = t + 0.24
+        } else {
+          nextBlinkAt = t + 3.4 + Math.random() * 1.2
+        }
+      }
+      const elapsed = t - blinkStartAt
+      const dur = 0.15
+      if (elapsed >= 0.0 && elapsed <= dur) {
+        return Math.sin((elapsed / dur) * Math.PI)
+      }
+      return 0.0
     }
 
     function parseCloud(buf) {
@@ -385,7 +450,7 @@
         attribute float aBright;
         attribute float aKind;
         attribute float aSeed;
-        uniform float uTime, uAspect, uDpr, uSpeak, uIntro, uNotice;
+        uniform float uTime, uAspect, uDpr, uSpeak, uIntro, uNotice, uMouth, uBlink, uBrow;
         uniform vec2 uRot;
         varying float vAlpha;
         varying float vLight;
@@ -401,7 +466,7 @@
             sin(aSeed * 91.0 + uTime * 1.4),
             cos(aSeed * 57.0 + uTime * 1.1),
             sin(aSeed * 33.0 + uTime * 1.6)
-          ) * (0.0022 * isBust + uSpeak * 0.006 * isBust);
+          ) * (0.0018 * isBust + uSpeak * 0.004 * isBust);
 
           float light = 0.0;
           float pulseAlpha = 1.0;
@@ -422,13 +487,47 @@
             float pr = 0.42 + phase * 1.05;
             float an = aSeed * 6.28318 + uTime * 0.6;
             p = vec3(cos(an) * pr, -0.78 + phase * 0.18, sin(an) * pr);
-            pulseAlpha = (1.0 - phase) * uSpeak * 0.92;
+            pulseAlpha = (1.0 - phase) * (uSpeak * 0.75 + uMouth * 0.35);
             light = 0.7;
           } else {
-            // Fluid figure-8 3D floating levitation + subtle speaking head nod
-            p.x += sin(uTime * 0.72) * 0.025;
-            p.y += sin(uTime * 1.45) * 0.048;
-            light += uSpeak * 0.18 * (0.5 + 0.5 * sin(uTime * 10.0 + aSeed * 19.0));
+            // Anatomical GLSL facial articulation using normalized emblem coordinates
+            float u = aPos.x / 1.18;
+            float v = 1.0 - (aPos.y / 1.18 + 1.0) * 0.5;
+            float au = abs(u);
+
+            // Lower lip drop + hinge
+            float lowLip = smoothstep(0.625, 0.642, v) * (1.0 - smoothstep(0.678, 0.700, v)) * (1.0 - smoothstep(0.14, 0.22, au));
+            p.y -= 0.056 * uMouth * lowLip;
+            p.z -= 0.018 * uMouth * lowLip;
+
+            // Chin / lower mandible follow-through (tapers cleanly to 0 before neck!)
+            float jawMask = smoothstep(0.665, 0.695, v) * (1.0 - smoothstep(0.762, 0.788, v)) * (1.0 - smoothstep(0.24, 0.31, au));
+            p.y -= 0.036 * uMouth * jawMask;
+            p.z -= 0.014 * uMouth * jawMask;
+
+            // Upper lip subtle lift
+            float upLip = smoothstep(0.592, 0.608, v) * (1.0 - smoothstep(0.628, 0.642, v)) * (1.0 - smoothstep(0.12, 0.19, au));
+            p.y += 0.014 * uMouth * upLip;
+            p.z += 0.010 * uMouth * upLip;
+
+            // Subtle vocal lip illumination on syllables
+            light += uMouth * clamp(lowLip + upLip, 0.0, 1.0) * 0.35;
+
+            // Natural eye blinking toward eyelid midline
+            float eyeMask = smoothstep(0.428, 0.440, v) * (1.0 - smoothstep(0.478, 0.490, v))
+                          * smoothstep(0.068, 0.088, au) * (1.0 - smoothstep(0.320, 0.350, au));
+            float yEye = (1.0 - 2.0 * 0.456) * 1.18;
+            p.y = mix(p.y, yEye, eyeMask * uBlink * 0.88);
+
+            // Subtle eyebrow lift during speech and visitor tracking
+            float browMask = smoothstep(0.386, 0.398, v) * (1.0 - smoothstep(0.424, 0.436, v))
+                           * smoothstep(0.030, 0.052, au) * (1.0 - smoothstep(0.340, 0.375, au));
+            p.y += browMask * uBrow * 0.022;
+
+            // Fluid figure-8 3D floating levitation + vocal pulse glow
+            p.x += sin(uTime * 0.72) * 0.024;
+            p.y += sin(uTime * 1.45) * 0.044;
+            light += uSpeak * 0.14 * (0.5 + 0.5 * sin(uTime * 9.0 + aSeed * 19.0));
           }
 
           // Smooth particle arrival sweep on first load
@@ -441,11 +540,15 @@
           float bandY = fract(uTime * 0.24) * 3.0 - 1.5;
           light += smoothstep(0.14, 0.0, abs(p.y - bandY)) * 0.45 * isBust;
 
-          // Noticeable smooth autonomous 3D sway + viewport-wide visitor tracking + speaking nod
-          float autoYaw = sin(uTime * 0.65) * 0.28;
-          float autoPitch = sin(uTime * 0.48) * 0.09 + uSpeak * sin(uTime * 5.2) * 0.045;
-          float yaw = uRot.x + autoYaw * (1.0 - uNotice * 0.45);
+          // Expressive 3D head turns + viewport-wide visitor tracking + speaking nod + Z-roll
+          float autoYaw = sin(uTime * 0.72) * 0.34 + sin(uTime * 0.31) * 0.12;
+          float autoPitch = sin(uTime * 0.48) * 0.08 + uSpeak * sin(uTime * 4.2) * 0.055;
+          float roll = sin(uTime * 0.55) * 0.045 + uSpeak * sin(uTime * 2.8) * 0.035;
+          float yaw = uRot.x + autoYaw * (1.0 - uNotice * 0.40);
           float pitch = uRot.y + autoPitch;
+
+          float cr = cos(roll), sr = sin(roll);
+          p = vec3(cr * p.x - sr * p.y, sr * p.x + cr * p.y, p.z);
           float cy = cos(yaw), sy = sin(yaw);
           float cx = cos(pitch), sx = sin(pitch);
           p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
@@ -517,6 +620,9 @@
       const uSpeak = gl.getUniformLocation(prog, 'uSpeak')
       const uIntro = gl.getUniformLocation(prog, 'uIntro')
       const uNotice = gl.getUniformLocation(prog, 'uNotice')
+      const uMouth = gl.getUniformLocation(prog, 'uMouth')
+      const uBlink = gl.getUniformLocation(prog, 'uBlink')
+      const uBrow = gl.getUniformLocation(prog, 'uBrow')
 
       // Crisp standard alpha blending — ZERO additive white blowout!
       gl.enable(gl.BLEND)
@@ -548,16 +654,25 @@
         rotX += (targetRotX - rotX) * 0.09
         rotY += (targetRotY - rotY) * 0.09
         window.__sachinRot = { x: rotX, y: rotY }
-        window.__sachinPos = { x: Math.sin(t * 0.72) * 0.025, y: Math.sin(t * 1.45) * 0.048 }
+        window.__sachinPos = { x: Math.sin(t * 0.72) * 0.024, y: Math.sin(t * 1.45) * 0.044 }
         if (noticeTimer > 0) noticeTimer = Math.max(0, noticeTimer - dt)
         const goalNotice = (noticeTimer > 0 || window.__sachinSpeaking) ? 1.0 : 0.0
         noticeAmp += (goalNotice - noticeAmp) * 0.08
         const goalSpeak = window.__sachinSpeaking ? 1.0 : 0.0
-        speakAmp += (goalSpeak - speakAmp) * 0.12
+        speakAmp += (goalSpeak - speakAmp) * 0.14
+
+        const goalMouth = sampleMouth(t)
+        mouthAmp += (goalMouth - mouthAmp) * 0.42
+        blinkAmp = sampleBlink(t)
+        const goalBrow = Math.min(1.0, mouthAmp * 0.75 + noticeAmp * 0.35)
+        browAmp += (goalBrow - browAmp) * 0.16
+
+        window.__sachinMouth = mouthAmp
+        window.__sachinBlink = blinkAmp
 
         if (holoStatusText) {
           const next = window.__sachinSpeaking
-            ? 'TRANSMITTING AUDIO'
+            ? 'SPEAKING'
             : (noticeTimer > 0 ? 'TRACKING VISITOR' : 'VISITOR DETECTED')
           if (holoStatusText.textContent !== next) holoStatusText.textContent = next
         }
@@ -570,6 +685,9 @@
         gl.uniform1f(uSpeak, speakAmp)
         gl.uniform1f(uIntro, intro)
         gl.uniform1f(uNotice, noticeAmp)
+        gl.uniform1f(uMouth, mouthAmp)
+        gl.uniform1f(uBlink, blinkAmp)
+        gl.uniform1f(uBrow, browAmp)
         gl.drawArrays(gl.POINTS, 0, cloud.count)
         window.__sachinHoloReady = intro >= 0.99
         if (!greetFired && intro >= 0.99) {
@@ -617,9 +735,12 @@
       requestAnimationFrame(draw)
     }
 
-    fetch('/assets/data/sachin-cloud.bin')
-      .then(r => r.arrayBuffer())
-      .then(buf => {
+    Promise.all([
+      fetch('/assets/data/sachin-cloud.bin').then(r => r.arrayBuffer()),
+      fetch('/assets/data/sachin-lipsync.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+      .then(([buf, lip]) => {
+        lipsyncData = lip
         const cloud = parseCloud(buf)
         if (!renderWebGL(cloud)) renderFallback2D(cloud)
       })
