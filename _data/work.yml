@@ -20,8 +20,7 @@
   intent: "green"
   stack: "TypeScript · Next.js · Supabase · Pyodide"
   commits: 64
-  live: "https://dotlearnd.github.io"
-  code: "https://github.com/DotLearnd/dotlearnd.github.io"
+  live: "https://dotlearnd-github-io.sachinselvarajuofficial.workers.dev"
   shot: "/assets/shots/korkai.webp"
 - id: "dot"
   title: "Dot"

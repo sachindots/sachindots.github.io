@@ -39,5 +39,4 @@ I built LearnD with Claude as my pair programmer, in stages: the DSA path first,
 
 ## Links
 
-- [LearnD](https://dotlearnd.github.io)
-- [Source code on GitHub](https://github.com/DotLearnd/dotlearnd.github.io)
+- [Korkai (formerly LearnD)](https://dotlearnd-github-io.sachinselvarajuofficial.workers.dev)
