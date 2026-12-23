@@ -20,7 +20,7 @@
   intent: "blue"
   stack: "Rust · Tauri v2 · React · TypeScript"
   commits: 18
-  live: "https://facet-app-bj4.pages.dev"
+  live: "https://facet-desktop.pages.dev"
   code: "https://github.com/sachindots/multispace-releases"
   shot: "/assets/shots/facet.webp"
 - id: "learnd"
