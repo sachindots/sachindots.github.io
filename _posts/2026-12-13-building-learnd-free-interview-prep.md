@@ -4,8 +4,8 @@ date: 2026-12-13 11:50:00 +0530
 description: "Why I built LearnD, a free interview prep site with a 391-problem DSA path, 22 courses and AI mock interviews, and how it runs for zero rupees."
 tags: [Build log, Careers, Software engineering]
 series: Build log
-video: /site/shots/learnd-showcase.mp4
-video_alt: "LearnD 32-second showcase: role paths, the two-pointer visualizer, the daily question and the home dashboard"
+video: /assets/video/korkai-launch.mp4
+video_alt: "Korkai launch film, one minute: splitting a bill in code, a lesson that runs, problems with tests, and timed tests"
 image: /assets/img/posts/building-learnd-free-interview-prep.webp
 ---
 
@@ -39,4 +39,4 @@ I built LearnD with Claude as my pair programmer, in stages: the DSA path first,
 
 ## Links
 
-- [Korkai (formerly LearnD)](https://dotlearnd-github-io.sachinselvarajuofficial.workers.dev)
+- [Korkai (formerly LearnD)](https://korkai.space)
